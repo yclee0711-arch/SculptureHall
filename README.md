@@ -1,5 +1,7 @@
 # The Sculpture Hall
 
+컴퓨터그래픽스 12조
+
 Interactive 3D Virtual Exhibition. OpenGL 4.6 Core, C++17, GLFW, GLAD, GLM, Dear ImGui.
 
 ## Windows 빌드

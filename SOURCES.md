@@ -13,19 +13,20 @@
 
 ## 3D 모델
 
-❓ 표시는 아직 확인하지 못한 항목. 모델을 내려받은 사람이 원본 페이지에서 확인 후 채울 것.
+모델을 내려받은 팀원(박기상)이 정리한 출처를 바탕으로, Sketchfab 원본 페이지에서 작성자·삼각형 수·라이선스를 다시 확인함 (2026-12-02). Sketchfab 모델 4개는 원본 페이지의 삼각형·정점 수가 저장소 파일과 정확히 일치함.
 
-| 작품 | 파일 | 제작자 / 출처 | 출처 URL | 라이선스 | 삼각형 수 | 수정 사항 |
+| 작품 | 파일 | 원본 제목 / 출처 | 작성자 | 출처 URL | 라이선스 | 삼각형 수 |
 |---|---|---|---|---|---|---|
-| Happy Buddha | `happy_buddha.obj` | Stanford Computer Graphics Laboratory (Stanford 3D Scanning Repository), alecjacobson/common-3d-test-models에서 OBJ로 받음 | https://github.com/alecjacobson/common-3d-test-models , http://graphics.stanford.edu/data/3Dscanrep/ | Stanford 3D Scanning Repository 이용 조건 (출처 표기) | 98,601 | ❓ |
-| Winged Victory (Nike of Samothrace) | `nike.obj` | Sketchfab, Ron ❓ | ❓ | ❓ | 186,180 | ❓ |
-| David (머리 부분 흉상) | `david.obj` | Sketchfab, jerryfisher | ❓ | ❓ | 149,466 | ❓ |
-| The Thinker | `thinker.obj` | Sketchfab, Rigsters (2017 3D 스캔) | https://skfb.ly/6YwPH ❓ | CC BY 4.0 ❓ | 50,974 | ❓ |
-| Venus de Milo | `venus.obj` | Sketchfab, SMK - National Gallery of Denmark (The Royal Cast Collection 석고 캐스트 스캔) | https://sketchfab.com/3d-models/venus-de-milo-aphrodite-of-milos-53082b5d6cef4c34a9701a2a24f58075 ❓ | ❓ | 274,243 | ❓ |
-| Lucy | `lucy.obj` | Stanford Computer Graphics Laboratory (Stanford 3D Scanning Repository), alecjacobson/common-3d-test-models에서 OBJ로 받음 | https://github.com/alecjacobson/common-3d-test-models , http://graphics.stanford.edu/data/3Dscanrep/ | Stanford 3D Scanning Repository 이용 조건 (출처 표기) | 99,970 | ❓ |
+| Happy Buddha | `happy_buddha.obj` | The Stanford 3D Scanning Repository (OBJ 변환본: alecjacobson/common-3d-test-models) | Stanford Computer Graphics Laboratory | https://github.com/alecjacobson/common-3d-test-models , http://graphics.stanford.edu/data/3Dscanrep/ | 저장소 이용 조건에 따름 (출처 표기) | 98,601 |
+| Lucy | `lucy.obj` | The Stanford 3D Scanning Repository (OBJ 변환본: alecjacobson/common-3d-test-models) | Stanford Computer Graphics Laboratory | https://github.com/alecjacobson/common-3d-test-models , http://graphics.stanford.edu/data/3Dscanrep/ | 저장소 이용 조건에 따름 (출처 표기) | 99,970 |
+| David (두상) | `david.obj` | Sketchfab "David by Michelangelo" (미국 Sioux Falls Fawick Park의 실물 크기 청동 복제본을 사진 105장으로 스캔) | jerryfisher | https://sketchfab.com/3d-models/david-by-michelangelo-3a8f65d7db8e4ba7a0ea886e2b636128 | CC Attribution (CC BY) | 149,466 |
+| The Thinker | `thinker.obj` | Sketchfab "The Thinker by Auguste Rodin" | Rigsters | https://sketchfab.com/3d-models/the-thinker-by-auguste-rodin-08a1e693c9674a3292dec2298b09e0ae | CC Attribution (CC BY) | 50,974 |
+| Winged Victory of Samothrace | `nike.obj` | Sketchfab "Nike of Samothrace" | Ron (@zrhyes) | https://sketchfab.com/3d-models/nike-of-samothrace-997feba47892456280f6651f117ef936 | CC Attribution (CC BY) | 186,180 |
+| Venus de Milo | `venus.obj` | Sketchfab "Venus de Milo (Aphrodite of Milos)" (SMK The Royal Cast Collection의 석고 캐스트 KAS434/1 스캔) | SMK - National Gallery of Denmark | https://sketchfab.com/3d-models/venus-de-milo-aphrodite-of-milos-53082b5d6cef4c34a9701a2a24f58075 | CC0 Public Domain | 274,243 |
 
-- 수정 사항 열: 폴리곤을 줄였는지(어떤 도구로 몇 개에서 몇 개로), 포맷을 변환했는지 적을 것.
-- 크기와 위치는 프로그램이 불러올 때 `normalizeToHeight`로 자동 정규화하며, 파일 자체는 그대로 사용.
+- CC BY 모델(다비드, 생각하는 사람, 니케)은 작성자, 제목, 출처, 라이선스를 표기하면 수정해서 사용할 수 있음. 비너스는 CC0(퍼블릭 도메인)이라 표기 의무는 없지만 과제 규정에 따라 기재함.
+- 프로젝트 안에서의 수정: 모델 파일은 그대로 두고, 프로그램이 불러올 때 높이 기준으로 크기와 위치를 정규화(`normalizeToHeight`)하고 정점을 용접한 뒤 QEM으로 LOD 1·2를 만듦. LOD 메시는 `assets/cache/*.lod`에 저장되는 파생 데이터(저장소에는 올리지 않음).
+- 재질: 해피 붓다 = 금, 생각하는 사람 = 청동, 니케·다비드·비너스 = 대리석, 루시 = 석고.
 
 ## 텍스처
 
@@ -35,14 +36,14 @@
 
 ### 조각상 재질 (외부 이미지)
 
-| 파일 | 재질 | 출처 | 출처 URL | 라이선스 |
-|---|---|---|---|---|
-| `gold_color.jpg`, `gold_normal.jpg` | 금 | ❓ | ❓ | ❓ |
-| `marble_color.jpg`, `marble_normal.jpg` | 대리석 | ❓ | ❓ | ❓ |
-| `bronze_color.jpg`, `bronze_normal.jpg` | 청동 | ❓ | ❓ | ❓ |
-| `plaster_color.jpg`, `plaster_normal.jpg` | 석고 | ❓ | ❓ | ❓ |
+| 파일 | 재질 | 원본 에셋 | 출처 URL | 라이선스 | 사용처 |
+|---|---|---|---|---|---|
+| `gold_color.jpg`, `gold_normal.jpg` | 금 | ambientCG Metal048C | https://ambientcg.com/view?id=Metal048C | CC0 | 해피 붓다 |
+| `bronze_color.jpg`, `bronze_normal.jpg` | 청동 | ambientCG Metal008 | https://ambientcg.com/view?id=Metal008 | CC0 | 생각하는 사람 |
+| `marble_color.jpg`, `marble_normal.jpg` | 대리석 | ambientCG Marble021 | https://ambientcg.com/view?id=Marble021 | CC0 | 니케, 다비드, 비너스 |
+| `plaster_color.jpg`, `plaster_normal.jpg` | 석고 | ambientCG Plaster002 | https://ambientcg.com/view?id=Plaster002 | CC0 | 루시 |
 
-- 저장소의 파일은 모두 2048×2048. 일부 파일의 메타데이터에는 Substance Designer로 만든 4K~8K 원본이라고 기록되어 있음.
+- ambientCG 2K JPG 세트 중 Color와 NormalGL(OpenGL 방식 normal 맵) 두 장만 사용하고 위 이름으로 바꿈. CC0(퍼블릭 도메인)이라 표기 의무는 없지만 과제 규정에 따라 기재함.
 - 조각상에는 UV가 없는 모델이 많아서 triplanar 방식으로 입힘 (`scene.frag`). 금과 청동은 코드에서 albedo 색을 곱해 색조를 조정함.
 
 ## 참고한 알고리즘
@@ -61,4 +62,4 @@
 - 중간 발표 프로토타입의 코드 골격(CMake 설정, 카메라, 셰이더, 메시, OBJ 로더, 절차적 텍스처, 조명 셰이더, ImGui 패널)을 Claude(Anthropic)의 도움으로 작성함.
 - 기말 발표 버전의 다음 기능도 Claude(Anthropic)의 도움으로 작성함: PBR 셰이더와 HDR/톤 매핑, Shadow mapping(PCF), triplanar 텍스처와 normal 맵, QEM 간략화와 LOD, normal transfer, BVH와 picking, 감상(orbit) 카메라, 작품 조작, 기둥과 점광원, ImGui 작품 정보·큐레이터 패널.
 - 전시장 디자인 개선(오크 마루, 포인트 벽, 입구와 복도, 플린스 받침대와 명판, 벤치, 차단봉, 조명 레일과 스포트 기구, 천창 패널, 작품 이름표)과 SSAO도 Claude(Anthropic)의 도움으로 작성함.
-- 출처 정리(이 문서)도 Claude의 도움을 받아 작성했으며, ❓ 항목은 팀원이 직접 확인해야 함.
+- 출처 정리(이 문서)도 Claude의 도움을 받아 작성함. 모델과 텍스처의 출처 정보는 팀원(박기상)이 정리했고, Sketchfab 원본 페이지의 라이선스와 삼각형 수는 Claude가 브라우저로 다시 확인함.

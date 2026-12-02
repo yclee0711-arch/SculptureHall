@@ -461,20 +461,21 @@ int main(int argc, char** argv) {
     add("Winged Victory of Samothrace", "nike.obj", {-6.0f, -4.6f}, {1.0f, 1.0f, 1.0f}, 1.6f, marble, "White marble (metallic 0.0)",
         {"Unknown Hellenistic sculptor", "c. 190 BC", "Louvre, Paris",
          "Marble statue of Nike, the goddess of victory, found on the island of Samothrace in 1863.",
-         "Sketchfab (Ron)"});
+         "Sketchfab (Ron), CC BY"});
     // 다비드 모델은 머리 부분만 있는 흉상이라 실제 머리 크기에 가깝게 작게, 받침대는 눈높이로
     add("David (head)", "david.obj", {0.0f, -4.6f}, {0.7f, 1.3f, 0.7f}, 0.7f, marble, "Marble (metallic 0.0)",
         {"Michelangelo", "1501-1504", "Galleria dell'Accademia, Florence",
-         "Head of the Renaissance marble statue of the biblical hero David (5.17 m tall in the original).",
-         "Sketchfab (jerryfisher)"});
+         "Head of the Renaissance marble statue of the biblical hero David (5.17 m tall in the original). "
+         "This scan was made from a full-size bronze copy in Fawick Park, Sioux Falls.",
+         "Sketchfab (jerryfisher), CC BY"});
     add("The Thinker", "thinker.obj", {6.0f, -4.6f}, {1.0f, 1.0f, 1.0f}, 1.2f, bronze, "Bronze (metallic 0.9)",
         {"Auguste Rodin", "1880 (conceived)", "Musee Rodin, Paris (and many other casts)",
          "Originally designed as part of The Gates of Hell, a figure lost in thought.",
-         "Sketchfab (Rigsters)"});
+         "Sketchfab (Rigsters), CC BY"});
     add("Venus de Milo", "venus.obj", {-7.0f, 3.2f}, {1.0f, 1.0f, 1.0f}, 1.6f, marble, "Marble (metallic 0.0)",
         {"Attributed to Alexandros of Antioch", "c. 150-125 BC", "Louvre, Paris",
          "Found on the island of Milos in 1820. This model is a scan of a plaster cast kept at SMK.",
-         "Sketchfab (SMK - National Gallery of Denmark)"});
+         "Sketchfab (SMK - National Gallery of Denmark), CC0"});
     add("Lucy", "lucy.obj", {7.0f, 3.2f}, {1.0f, 1.0f, 1.0f}, 1.5f, plaster, "Plaster (metallic 0.0, rough)",
         {"Unknown", "-", "Stanford 3D Scanning Repository",
          "Statuette of an angel, one of the highest-resolution classic scan test models.",

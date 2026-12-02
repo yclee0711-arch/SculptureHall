@@ -138,4 +138,21 @@ MeshData sphere(float radius, int slices, int stacks) {
     return m;
 }
 
+MeshData cylinder(float radius, float height, int slices) {
+    MeshData m;
+    float circumference = glm::two_pi<float>() * radius;
+    for (int j = 0; j <= slices; ++j) {
+        float theta = glm::two_pi<float>() * j / slices;
+        glm::vec3 n(std::cos(theta), 0.0f, -std::sin(theta));
+        float u = circumference * j / slices;  // UV는 미터 단위 (quad와 같은 규칙)
+        m.vertices.push_back({n * radius, n, {u, 0.0f}});
+        m.vertices.push_back({n * radius + glm::vec3(0, height, 0), n, {u, height}});
+    }
+    for (int j = 0; j < slices; ++j) {
+        uint32_t a = j * 2, b = a + 2;
+        m.indices.insert(m.indices.end(), {a, b, b + 1, a, b + 1, a + 1});
+    }
+    return m;
+}
+
 }  // namespace Primitives

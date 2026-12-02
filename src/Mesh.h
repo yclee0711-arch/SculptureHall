@@ -46,5 +46,6 @@ namespace Primitives {
 MeshData quad(const glm::vec3& origin, const glm::vec3& u, const glm::vec3& v);
 MeshData box(const glm::vec3& size);  // 바닥 중앙이 원점
 MeshData sphere(float radius, int slices = 48, int stacks = 32);
+MeshData cylinder(float radius, float height, int slices = 40);  // 옆면만, 바닥 중앙이 원점
 void append(MeshData& dst, const MeshData& src);
 }

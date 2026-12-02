@@ -4,6 +4,8 @@
 
 Interactive 3D Virtual Exhibition. OpenGL 4.6 Core, C++17, GLFW, GLAD, GLM, Dear ImGui.
 
+![낮 전경](docs/final_day.jpg)
+
 ## Windows 빌드
 
 필요한 것: Visual Studio 2022 ("C++를 사용한 데스크톱 개발" 워크로드, CMake 포함), Git
@@ -11,7 +13,8 @@ Interactive 3D Virtual Exhibition. OpenGL 4.6 Core, C++17, GLFW, GLAD, GLM, Dear
 **방법 1: Visual Studio에서 폴더 열기**
 1. Visual Studio 2022 → `폴더 열기` → `SculptureHall` 폴더 선택
 2. CMake 구성이 자동으로 실행됨 (처음에는 GLFW, GLM, ImGui를 내려받느라 1~2분 걸림)
-3. 시작 항목을 `SculptureHall.exe`로 고르고 F5
+3. 위쪽 구성 목록에서 **x64-Release**를 고르면 더 빠름 (Debug도 동작함)
+4. 시작 항목을 `SculptureHall.exe`로 고르고 F5
 
 **방법 2: 명령줄 (x64 Native Tools Command Prompt)**
 ```
@@ -20,61 +23,93 @@ cmake --build build --config Release
 build\Release\SculptureHall.exe
 ```
 
-셰이더와 텍스처는 `assets/` 폴더에서 절대 경로로 읽기 때문에 exe를 어디서 실행해도 동작함.
+- 셰이더와 텍스처는 `assets/` 폴더에서 절대 경로로 읽기 때문에 exe를 어디서 실행해도 동작함.
+- **첫 실행**에서는 조각상마다 QEM으로 LOD를 만들어서 몇 초 더 걸림. 결과는 `assets/cache/`에 저장되어 다음 실행부터는 바로 시작함.
 
 ## 조작법
 
-| 키 | 기능 |
+| 키 / 마우스 | 기능 |
 |---|---|
 | WASD / Shift | 이동 / 달리기 |
-| 마우스 오른쪽 드래그 | 시점 회전 |
-| 마우스 휠 | 확대·축소 (FOV) |
+| 마우스 오른쪽 드래그 | 시점 회전 (감상 모드에서는 작품 주위를 돎) |
+| 마우스 휠 | 확대·축소 (걷기: FOV, 감상 모드: 거리) |
+| 마우스 왼쪽 클릭 | 조각상 선택 (BVH 레이캐스트 picking) |
+| 더블클릭 / F / Enter | 선택한 작품 감상 모드 (orbit 카메라) |
+| Esc | 감상 모드 나가기 → 선택 해제 |
+| Q / E | 선택한 작품 회전 |
+| Z / X | 선택한 작품 축소 / 확대 |
+| R | 선택한 작품 회전·크기 초기화 |
 | N | 낮 / 밤 조명 모드 |
-| M | 렌더링 모드 (조명, normal, albedo) |
+| L | 조명 모델 (PBR, Blinn-Phong, Toon) |
+| M | 보기 모드 (조명, normal, albedo) |
 | P | 와이어프레임 |
+| H | 그림자 켜기 / 끄기 |
+| T | 톤 매핑 (없음, Reinhard, ACES) |
+| C | 큐레이터 모드 (LOD 색 + 와이어프레임 + 폴리곤 통계) |
 | F1 | UI 표시 / 숨김 |
 | F12 | 스크린샷 저장 (작업 폴더에 png) |
-| Esc | 종료 |
 
-보고서용 고정 시점 스크린샷: `SculptureHall.exe --shot out.png x y z yaw pitch [night]`
+창을 닫으면 종료.
 
-## 조각상 모델 넣기
+### 보고서용 고정 시점 스크린샷
 
-`assets/models/`에 아래 이름으로 `.obj` 파일을 넣으면 자동으로 받침대 위에 올라감 (크기와 위치는 자동 정규화). 파일이 없으면 임시 구가 표시됨.
+```
+SculptureHall.exe --shot out.png x y z yaw pitch [옵션...]
+```
 
-| 파일 이름 | 작품 | 재질 |
-|---|---|---|
-| `happy_buddha.obj` | 중앙 메인 작품 | 금 |
-| `nike.obj` | 사모트라케의 니케 | 대리석 |
-| `david.obj` | 다비드 | 대리석 |
-| `thinker.obj` | 생각하는 사람 | 청동 |
-| `venus.obj` | 밀로의 비너스 | 대리석 |
-| `lucy.obj` | Lucy | 석고 |
+옵션: `night`, `blinn`, `toon`, `noshadow`, `nonormalmap`, `curator`, `wire`, `normals`, `tonemap=0|1|2`, `lod=0|1|2`, `select=N`, `view=N`(N번 작품 감상 모드), `ui`(패널 표시)
 
-- Stanford 3D Scanning Repository 모델은 `.ply` 형식이므로 MeshLab 또는 Blender에서 `.obj`로 내보내기.
-- 원본 스캔은 수백만 폴리곤이라 로딩이 느림. 지금은 MeshLab의 `Quadric Edge Collapse Decimation`으로 10만~30만 폴리곤 정도로 줄여서 사용. (나중에 QEM을 직접 구현해 대체할 예정)
-- 바닥, 벽, 천장 텍스처도 `assets/textures/floor.png`, `wall.png`, `ceiling.png`를 넣으면 절차적 텍스처 대신 사용됨.
+예: `SculptureHall.exe --shot thinker.png 0 1.7 7.5 -90 -8 view=3 ui`
+
+## 구현 기능
+
+자세한 설명과 코드 위치는 [docs/IMPLEMENTATION.md](docs/IMPLEMENTATION.md) 참고.
+
+### Basics
+
+| 요구사항 | 구현 |
+|---|---|
+| 전시 공간 | 20m × 14m × 6m 닫힌 홀(normal은 방 안쪽), 텍스처 tiling, 걸레받이, 기둥 4개 |
+| 전시 오브젝트 | 조각상 6점 (직접 구현한 OBJ 로더, normal 계산, 높이 정규화), 받침대, 기둥 |
+| 재질과 텍스처 | PBR 재질(금, 대리석, 청동, 석고), triplanar 색 텍스처 + normal 맵 |
+| 조명 | 방향광, 천장 점광원 4개, 조각상별 스포트라이트 6개, 거리 감쇠, 감마 보정 |
+| 카메라 | 1인칭 걷기 + 벽·받침대·기둥 AABB 충돌, 감상용 orbit 카메라 |
+| 오브젝트 조작 | 레이캐스트 picking으로 선택, 회전, 확대·축소, 중앙 작품 자동 회전 |
+| UI (ImGui) | 작품 정보 패널, 조명·재질·렌더링 설정, LOD 통계, FPS·삼각형 수 |
+| 추가 인터랙션 | 조명 모델(PBR / Blinn-Phong / Toon), 보기 모드, 와이어프레임, 낮/밤 |
+
+### Advanced
+
+| 기능 | 구현 |
+|---|---|
+| PBR (Cook-Torrance) + HDR | GGX 분포, Smith 기하 항, Fresnel-Schlick. 16비트 float HDR 버퍼, 톤 매핑(Reinhard / ACES), 노출 조절 |
+| Shadow mapping (PCF) | 스포트라이트 6개 + 방향광 = 깊이 맵 7장(2D 텍스처 배열), 하드웨어 비교 + 5×5 PCF |
+| QEM decimation + LOD | Garland-Heckbert QEM을 직접 구현해 LOD 3단계(100% / 25% / 5%), 거리에 따라 자동 선택 |
+| Normal transfer (vertex baking) | 줄어든 메시의 각 정점에서 원본 표면으로 광선을 쏴서 원본 normal을 가져옴 |
+| BVH | 삼각형 BVH를 직접 구현해 picking과 normal transfer에 사용 |
 
 ## 구조
 
 ```
 src/
-  main.cpp       장면 구성, 렌더 루프, 입력, ImGui 패널
-  Camera.*       1인칭 카메라, 벽/받침대 충돌
-  Shader.*       셰이더 로드, uniform 설정
-  Mesh.*         VAO/VBO/EBO, 프리미티브(사각형, 박스, 구), normal 계산
-  ObjLoader.*    OBJ 로더 직접 구현, 높이 기준 정규화
-  Texture.*      이미지 로드(stb_image), 절차적 텍스처(대리석 타일, 회벽, 천장)
-assets/shaders/  scene.vert, scene.frag (Blinn-Phong, 스포트라이트, 감마 보정)
-external/        glad (OpenGL 4.6 core 생성본), stb
+  main.cpp          장면 구성, 렌더 루프(그림자 → HDR 장면 → 톤 매핑 → UI), 입력, picking
+  Scene.h           재질, 조명, 전시물, 앱 상태 구조체
+  UI.cpp            ImGui 패널 (메인 설정, 작품 정보, 큐레이터 통계)
+  Camera.*          1인칭 카메라와 충돌, 감상(orbit) 모드
+  Shader.*          셰이더 로드, uniform 설정
+  Mesh.*            VAO/VBO/EBO, 프리미티브(사각형, 박스, 구, 원기둥), normal 계산
+  ObjLoader.*       OBJ 로더 직접 구현, 높이 기준 정규화
+  Texture.*         이미지 로드(stb_image), 절차적 텍스처(대리석 타일, 회벽, 천장)
+  Decimate.*        QEM 메시 간략화, 정점 용접
+  BVH.*             삼각형 BVH, 광선-삼각형 교차
+  Lod.*             LOD 생성, normal transfer, 캐시 저장/읽기
+  RenderTargets.*   그림자 맵 배열, HDR(MSAA) 버퍼, 최종 화면 버퍼
+assets/shaders/
+  scene.vert/frag   PBR / Blinn-Phong / Toon, 그림자, triplanar normal 맵
+  depth.vert/frag   그림자 맵 패스
+  post.vert/frag    톤 매핑, 감마 보정
+assets/models/      조각상 OBJ 6개 (출처는 SOURCES.md)
+assets/textures/    조각상 재질 텍스처 (출처는 SOURCES.md)
+external/           glad (OpenGL 4.6 core 생성본), stb
+docs/               스크린샷, 구현 설명
 ```
-
-## 현재 구현 상황 (중간 발표)
-
-- [x] 닫힌 전시홀 (20m × 14m × 6m), 벽·바닥·천장 텍스처, 걸레받이
-- [x] 받침대 6개, 조각상 OBJ 로딩 (직접 구현한 로더)
-- [x] 방향광 + 조각상별 스포트라이트, 거리 감쇠, 톤 매핑, 감마 보정
-- [x] 1인칭 카메라, 벽·받침대 충돌
-- [x] ImGui: 조명, 재질, 렌더링 모드, 낮/밤 모드, 스크린샷
-- [ ] PBR, Shadow mapping (다음 단계)
-- [ ] 조각상 picking, 감상 모드

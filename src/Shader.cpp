@@ -67,5 +67,6 @@ void Shader::set(const char* name, int v) { glUniform1i(loc(name), v); }
 void Shader::set(const char* name, float v) { glUniform1f(loc(name), v); }
 void Shader::set(const char* name, const glm::vec2& v) { glUniform2fv(loc(name), 1, glm::value_ptr(v)); }
 void Shader::set(const char* name, const glm::vec3& v) { glUniform3fv(loc(name), 1, glm::value_ptr(v)); }
+void Shader::set(const char* name, const glm::vec4& v) { glUniform4fv(loc(name), 1, glm::value_ptr(v)); }
 void Shader::set(const char* name, const glm::mat3& m) { glUniformMatrix3fv(loc(name), 1, GL_FALSE, glm::value_ptr(m)); }
 void Shader::set(const char* name, const glm::mat4& m) { glUniformMatrix4fv(loc(name), 1, GL_FALSE, glm::value_ptr(m)); }

@@ -5,6 +5,12 @@ set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_POLICY_VERSION_MINIMUM 3.5)
 
+# Visual Studio Debug 빌드에서 STL 반복자 검사가 QEM/BVH를 수십 배 느리게 만들어 끔
+# (모든 타깃에 같은 값을 써야 링크 오류가 나지 않으므로 타깃을 만들기 전에 설정)
+if(MSVC)
+    add_compile_definitions($<$<CONFIG:Debug>:_ITERATOR_DEBUG_LEVEL=0>)
+endif()
+
 include(FetchContent)
 
 # GLFW
@@ -52,7 +58,12 @@ add_executable(SculptureHall
     src/Mesh.cpp
     src/ObjLoader.cpp
     src/Texture.cpp
-    src/Camera.cpp)
+    src/Camera.cpp
+    src/Decimate.cpp
+    src/BVH.cpp
+    src/Lod.cpp
+    src/RenderTargets.cpp
+    src/UI.cpp)
 target_include_directories(SculptureHall PRIVATE src external/stb)
 target_link_libraries(SculptureHall PRIVATE glad glfw glm::glm imgui)
 target_compile_definitions(SculptureHall PRIVATE ASSET_DIR="${CMAKE_SOURCE_DIR}/assets/")

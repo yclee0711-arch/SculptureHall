@@ -54,3 +54,51 @@ void Camera::move(const glm::vec3& dir, float dt, bool fast,
     position.x = std::clamp(position.x, room.min.x + radius, room.max.x - radius);
     position.z = std::clamp(position.z, room.min.y + radius, room.max.y - radius);
 }
+
+void Camera::enterOrbit(const glm::vec3& target, float distance) {
+    if (mode == Mode::Walk) {
+        savedPosition_ = position;
+        savedYaw_ = yaw;
+        savedPitch_ = pitch;
+    }
+    mode = Mode::Orbit;
+    orbitTarget = target;
+    // 관람객이 서 있던 쪽에서 바라보도록 현재 위치의 방향각으로 시작
+    glm::vec3 offset = position - target;
+    orbitYaw = glm::degrees(std::atan2(offset.z, offset.x));
+    orbitPitch = 12.0f;
+    orbitDistance = glm::clamp(glm::length(glm::vec2(offset.x, offset.z)), 1.0f, 8.0f);
+    targetDistance_ = distance;
+}
+
+void Camera::exitOrbit() {
+    if (mode != Mode::Orbit) return;
+    mode = Mode::Walk;
+    position = savedPosition_;
+    yaw = savedYaw_;
+    pitch = savedPitch_;
+}
+
+void Camera::orbit(float dx, float dy) {
+    orbitYaw += dx * sensitivity * 2.0f;
+    orbitPitch = std::clamp(orbitPitch + dy * sensitivity, -10.0f, 75.0f);
+}
+
+void Camera::zoomOrbit(float amount) {
+    targetDistance_ = std::clamp(targetDistance_ - amount * 0.25f, 0.8f, 7.0f);
+}
+
+void Camera::updateOrbit(const AABB2D& room, float dt) {
+    // 거리를 목표값으로 서서히 이동 (진입할 때 다가가는 연출)
+    orbitDistance += (targetDistance_ - orbitDistance) * std::min(1.0f, dt * 4.0f);
+    float y = glm::radians(orbitYaw), p = glm::radians(orbitPitch);
+    glm::vec3 offset(std::cos(y) * std::cos(p), std::sin(p), std::sin(y) * std::cos(p));
+    position = orbitTarget + offset * orbitDistance;
+    position.x = std::clamp(position.x, room.min.x + radius, room.max.x - radius);
+    position.z = std::clamp(position.z, room.min.y + radius, room.max.y - radius);
+    position.y = std::clamp(position.y, 0.2f, 5.8f);
+    // 카메라가 항상 target을 바라보도록 yaw/pitch를 맞춤
+    glm::vec3 look = glm::normalize(orbitTarget - position);
+    yaw = glm::degrees(std::atan2(look.z, look.x));
+    pitch = glm::degrees(std::asin(glm::clamp(look.y, -1.0f, 1.0f)));
+}

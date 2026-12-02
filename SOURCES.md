@@ -13,15 +13,36 @@
 
 ## 3D 모델
 
-(모델을 추가할 때마다 작성)
+❓ 표시는 아직 확인하지 못한 항목. 모델을 내려받은 사람이 원본 페이지에서 확인 후 채울 것.
 
-| 작품 | 파일 | 출처 URL | 라이선스 | 수정 사항 |
-|---|---|---|---|---|
-| | | | | |
+| 작품 | 파일 | 제작자 / 출처 | 출처 URL | 라이선스 | 삼각형 수 | 수정 사항 |
+|---|---|---|---|---|---|---|
+| Happy Buddha | `happy_buddha.obj` | Stanford Computer Graphics Laboratory (Stanford 3D Scanning Repository), alecjacobson/common-3d-test-models에서 OBJ로 받음 | https://github.com/alecjacobson/common-3d-test-models , http://graphics.stanford.edu/data/3Dscanrep/ | Stanford 3D Scanning Repository 이용 조건 (출처 표기) | 98,601 | ❓ |
+| Winged Victory (Nike of Samothrace) | `nike.obj` | Sketchfab, Ron ❓ | ❓ | ❓ | 186,180 | ❓ |
+| David | `david.obj` | Sketchfab, jerryfisher | ❓ | ❓ | 149,466 | ❓ |
+| The Thinker | `thinker.obj` | Sketchfab, Rigsters (2017 3D 스캔) | https://skfb.ly/6YwPH ❓ | CC BY 4.0 ❓ | 50,974 | ❓ |
+| Venus de Milo | `venus.obj` | Sketchfab, SMK - National Gallery of Denmark (The Royal Cast Collection 석고 캐스트 스캔) | https://sketchfab.com/3d-models/venus-de-milo-aphrodite-of-milos-53082b5d6cef4c34a9701a2a24f58075 ❓ | ❓ | 274,243 | ❓ |
+| Lucy | `lucy.obj` | Stanford Computer Graphics Laboratory (Stanford 3D Scanning Repository), alecjacobson/common-3d-test-models에서 OBJ로 받음 | https://github.com/alecjacobson/common-3d-test-models , http://graphics.stanford.edu/data/3Dscanrep/ | Stanford 3D Scanning Repository 이용 조건 (출처 표기) | 99,970 | ❓ |
+
+- 수정 사항 열: 폴리곤을 줄였는지(어떤 도구로 몇 개에서 몇 개로), 포맷을 변환했는지 적을 것.
+- 크기와 위치는 프로그램이 불러올 때 `normalizeToHeight`로 자동 정규화하며, 파일 자체는 그대로 사용.
 
 ## 텍스처
 
-현재 바닥(대리석 타일), 벽(회벽), 천장 텍스처는 `src/Texture.cpp`에서 절차적으로 생성하며 외부 asset을 사용하지 않음.
+### 전시홀 (절차적 생성)
+
+바닥(대리석 타일), 벽(회벽), 천장 텍스처는 `src/Texture.cpp`에서 절차적으로 생성하며 외부 asset을 사용하지 않음.
+
+### 조각상 재질 (외부 이미지)
+
+| 파일 | 재질 | 출처 | 출처 URL | 라이선스 |
+|---|---|---|---|---|
+| `gold_color.jpg`, `gold_normal.jpg` | 금 | ❓ | ❓ | ❓ |
+| `marble_color.jpg`, `marble_normal.jpg` | 대리석 | ❓ | ❓ | ❓ |
+| `bronze_color.jpg`, `bronze_normal.jpg` | 청동 | ❓ | ❓ | ❓ |
+| `plaster_color.jpg`, `plaster_normal.jpg` | 석고 | ❓ | ❓ | ❓ |
+
+- 저장소의 파일은 모두 2048×2048. 일부 파일의 메타데이터에는 Substance Designer로 만든 4K~8K 원본이라고 기록되어 있음.
 
 ## 생성형 AI 사용 내역
 

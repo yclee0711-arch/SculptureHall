@@ -120,14 +120,25 @@ void drawArtworkPanel(AppState& app, ExhibitList& exhibits) {
     ImGui::SetNextWindowSize(ImVec2(380, 0), ImGuiCond_Always);
     ImGui::Begin("Artwork", nullptr, ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoResize | ImGuiWindowFlags_NoCollapse);
 
+    // 클릭한 작품의 정보를 항목별로 나열 (작가 / 제작 연도 / 소장처 / 전시 재질 / 설명 / 스캔 출처)
     ImGui::TextColored(ImVec4(1.0f, 0.85f, 0.5f, 1.0f), "%s", e.name.c_str());
-    ImGui::Text("%s, %s", e.info.artist.c_str(), e.info.year.c_str());
-    ImGui::TextDisabled("%s", e.info.origin.c_str());
     ImGui::Separator();
-    ImGui::TextWrapped("%s", e.info.description.c_str());
+    ImGui::PushTextWrapPos(0.0f);
+    auto field = [](const char* label, const std::string& value) {
+        ImGui::TextColored(ImVec4(0.75f, 0.75f, 0.75f, 1.0f), "%s:", label);
+        ImGui::SameLine();
+        ImGui::TextUnformatted(value.c_str());
+    };
+    field("Artist", e.info.artist);
+    field("Date", e.info.year);
+    field("Location", e.info.origin);
+    field("Material", e.materialName);
     ImGui::Spacing();
-    ImGui::Text("Material: %s", e.materialName.c_str());
-    ImGui::TextDisabled("Scan: %s", e.info.scanSource.c_str());
+    ImGui::TextColored(ImVec4(0.75f, 0.75f, 0.75f, 1.0f), "Description:");
+    ImGui::TextUnformatted(e.info.description.c_str());
+    ImGui::Spacing();
+    field("Scan source", e.info.scanSource);
+    ImGui::PopTextWrapPos();
     ImGui::TextDisabled("Triangles: %zu (now drawing LOD %d)", e.lodTriangles[e.currentLod], e.currentLod);
 
     ImGui::Separator();

@@ -456,29 +456,40 @@ int main(int argc, char** argv) {
     };
     add("Happy Buddha", "happy_buddha.obj", {0.0f, 0.0f}, {1.4f, 0.8f, 1.4f}, 1.5f, gold, "Gold (metallic 1.0)",
         {"Unknown", "-", "Stanford 3D Scanning Repository",
-         "A laughing Buddha (Budai) figurine. One of the classic laser-scanned test models in computer graphics.",
+         "A small figurine of Budai (Hotei), the \"laughing Buddha\" of Chinese folk tradition, a symbol of contentment and good fortune. "
+         "Laser-scanned at Stanford in the 1990s, it became one of the classic test models of computer graphics. "
+         "The full scan has about 1.1 million triangles; this exhibit uses a 98,601-triangle version, shown in gold.",
          "Stanford Computer Graphics Laboratory"});
     add("Winged Victory of Samothrace", "nike.obj", {-6.0f, -4.6f}, {1.0f, 1.0f, 1.0f}, 1.6f, marble, "White marble (metallic 0.0)",
         {"Unknown Hellenistic sculptor", "c. 190 BC", "Louvre, Paris",
-         "Marble statue of Nike, the goddess of victory, found on the island of Samothrace in 1863.",
+         "Parian marble statue of Nike, the Greek goddess of victory, about 2.4 m tall. "
+         "She alights on the prow of a warship, probably commemorating a naval victory. "
+         "Found on the island of Samothrace in 1863, she now stands at the top of the Daru staircase in the Louvre.",
          "Sketchfab (Ron), CC BY"});
     // 다비드 모델은 머리 부분만 있는 흉상이라 실제 머리 크기에 가깝게 작게, 받침대는 눈높이로
     add("David (head)", "david.obj", {0.0f, -4.6f}, {0.7f, 1.3f, 0.7f}, 0.7f, marble, "Marble (metallic 0.0)",
         {"Michelangelo", "1501-1504", "Galleria dell'Accademia, Florence",
-         "Head of the Renaissance marble statue of the biblical hero David (5.17 m tall in the original). "
-         "This scan was made from a full-size bronze copy in Fawick Park, Sioux Falls.",
+         "Head of Michelangelo's David, carved from a single block of Carrara marble when the artist was in his twenties. "
+         "The full statue is 5.17 m tall and shows the biblical hero just before his fight with Goliath. "
+         "This scan was made from a full-size bronze copy in Fawick Park, Sioux Falls, and is shown here in white marble.",
          "Sketchfab (jerryfisher), CC BY"});
     add("The Thinker", "thinker.obj", {6.0f, -4.6f}, {1.0f, 1.0f, 1.0f}, 1.2f, bronze, "Bronze (metallic 0.9)",
         {"Auguste Rodin", "1880 (conceived)", "Musee Rodin, Paris (and many other casts)",
-         "Originally designed as part of The Gates of Hell, a figure lost in thought.",
+         "Conceived in 1880 as part of The Gates of Hell, where the seated figure originally represented the poet Dante "
+         "contemplating his work. Enlarged and cast in bronze as an independent sculpture in 1904, "
+         "it has become a universal image of philosophy and deep thought.",
          "Sketchfab (Rigsters), CC BY"});
     add("Venus de Milo", "venus.obj", {-7.0f, 3.2f}, {1.0f, 1.0f, 1.0f}, 1.6f, marble, "Marble (metallic 0.0)",
         {"Attributed to Alexandros of Antioch", "c. 150-125 BC", "Louvre, Paris",
-         "Found on the island of Milos in 1820. This model is a scan of a plaster cast kept at SMK.",
+         "Hellenistic marble statue of Aphrodite, about 2 m tall, discovered on the island of Milos in 1820. "
+         "Her lost arms have made her one of the most famous and debated works in the Louvre. "
+         "This model is a scan of a plaster cast (KAS434/1) in the Royal Cast Collection at SMK, Copenhagen.",
          "Sketchfab (SMK - National Gallery of Denmark), CC0"});
     add("Lucy", "lucy.obj", {7.0f, 3.2f}, {1.0f, 1.0f, 1.0f}, 1.5f, plaster, "Plaster (metallic 0.0, rough)",
         {"Unknown", "-", "Stanford 3D Scanning Repository",
-         "Statuette of an angel, one of the highest-resolution classic scan test models.",
+         "Statuette of a winged angel scanned by the Stanford Computer Graphics Laboratory. "
+         "The original scan has about 28 million triangles, making it one of the largest classic test models. "
+         "Shown here in rough white plaster to contrast with the polished metals in the hall.",
          "Stanford Computer Graphics Laboratory"});
     exhibits[0]->autoRotate = true;
     gExhibits = &exhibits;

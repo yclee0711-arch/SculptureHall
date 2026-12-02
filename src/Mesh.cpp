@@ -1,5 +1,6 @@
 #include "Mesh.h"
 #include <glm/gtc/constants.hpp>
+#include <algorithm>
 #include <cfloat>
 #include <cmath>
 #include <utility>
@@ -138,20 +139,63 @@ MeshData sphere(float radius, int slices, int stacks) {
     return m;
 }
 
-MeshData cylinder(float radius, float height, int slices) {
+MeshData disk(float radius, float y, bool up, int slices) {
     MeshData m;
+    glm::vec3 n(0, up ? 1.0f : -1.0f, 0);
+    m.vertices.push_back({glm::vec3(0, y, 0), n, {0.0f, 0.0f}});
+    for (int j = 0; j <= slices; ++j) {
+        float theta = glm::two_pi<float>() * j / slices;
+        glm::vec3 p(std::cos(theta) * radius, y, -std::sin(theta) * radius);
+        m.vertices.push_back({p, n, {p.x, p.z}});
+    }
+    for (uint32_t j = 1; j <= (uint32_t)slices; ++j) {
+        if (up) m.indices.insert(m.indices.end(), {0u, j, j + 1});
+        else m.indices.insert(m.indices.end(), {0u, j + 1, j});
+    }
+    return m;
+}
+
+MeshData tube(const std::vector<glm::vec3>& path, float radius, int sides) {
+    MeshData m;
+    for (size_t i = 0; i < path.size(); ++i) {
+        glm::vec3 t = glm::normalize(path[std::min(i + 1, path.size() - 1)] - path[i > 0 ? i - 1 : 0]);
+        glm::vec3 a = glm::normalize(glm::cross(t, std::abs(t.y) > 0.9f ? glm::vec3(1, 0, 0) : glm::vec3(0, 1, 0)));
+        glm::vec3 b = glm::cross(t, a);
+        for (int j = 0; j <= sides; ++j) {
+            float theta = glm::two_pi<float>() * j / sides;
+            glm::vec3 n = a * std::cos(theta) + b * std::sin(theta);
+            m.vertices.push_back({path[i] + n * radius, n, {(float)j / sides, (float)i}});
+        }
+    }
+    for (uint32_t i = 0; i + 1 < (uint32_t)path.size(); ++i) {
+        for (uint32_t j = 0; j < (uint32_t)sides; ++j) {
+            uint32_t p = i * (sides + 1) + j, q = p + sides + 1;
+            m.indices.insert(m.indices.end(), {p, p + 1, q + 1, p, q + 1, q});
+        }
+    }
+    return m;
+}
+
+MeshData cylinder(float radius, float height, int slices, bool caps) {
+    MeshData m;
+    if (caps) {
+        append(m, disk(radius, 0.0f, false, slices));
+        append(m, disk(radius, height, true, slices));
+    }
+    MeshData side;
     float circumference = glm::two_pi<float>() * radius;
     for (int j = 0; j <= slices; ++j) {
         float theta = glm::two_pi<float>() * j / slices;
         glm::vec3 n(std::cos(theta), 0.0f, -std::sin(theta));
         float u = circumference * j / slices;  // UV는 미터 단위 (quad와 같은 규칙)
-        m.vertices.push_back({n * radius, n, {u, 0.0f}});
-        m.vertices.push_back({n * radius + glm::vec3(0, height, 0), n, {u, height}});
+        side.vertices.push_back({n * radius, n, {u, 0.0f}});
+        side.vertices.push_back({n * radius + glm::vec3(0, height, 0), n, {u, height}});
     }
     for (int j = 0; j < slices; ++j) {
         uint32_t a = j * 2, b = a + 2;
-        m.indices.insert(m.indices.end(), {a, b, b + 1, a, b + 1, a + 1});
+        side.indices.insert(side.indices.end(), {a, b, b + 1, a, b + 1, a + 1});
     }
+    append(m, side);
     return m;
 }
 

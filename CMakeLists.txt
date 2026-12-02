@@ -63,6 +63,7 @@ add_executable(SculptureHall
     src/BVH.cpp
     src/Lod.cpp
     src/RenderTargets.cpp
+    src/Ssao.cpp
     src/UI.cpp)
 target_include_directories(SculptureHall PRIVATE src external/stb)
 target_link_libraries(SculptureHall PRIVATE glad glfw glm::glm imgui)

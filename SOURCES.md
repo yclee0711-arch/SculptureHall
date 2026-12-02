@@ -31,7 +31,7 @@
 
 ### 전시홀 (절차적 생성)
 
-바닥(대리석 타일), 벽(회벽), 천장 텍스처는 `src/Texture.cpp`에서 절차적으로 생성하며 외부 asset을 사용하지 않음.
+바닥(오크 마루), 벽과 천장(회벽) 텍스처는 `src/Texture.cpp`에서 절차적으로 생성하며 외부 asset을 사용하지 않음. 벤치, 차단봉, 조명 기구, 명판 등 소품도 모두 코드로 만든 기본 도형임.
 
 ### 조각상 재질 (외부 이미지)
 
@@ -54,9 +54,11 @@
 | ACES 톤 매핑 근사 | K. Narkowicz, "ACES Filmic Tone Mapping Curve", 2016 |
 | Triplanar normal 맵 (whiteout blend) | B. Golus, "Normal Mapping for a Triplanar Shader", 2017 |
 | 광선-삼각형 교차 | T. Möller, B. Trumbore, "Fast, Minimum Storage Ray-Triangle Intersection", 1997 |
+| SSAO | M. Mittring, "Finding Next Gen: CryEngine 2", SIGGRAPH 2007 Course (normal 반구 샘플링 방식은 LearnOpenGL "SSAO" 장 참고) |
 
 ## 생성형 AI 사용 내역
 
 - 중간 발표 프로토타입의 코드 골격(CMake 설정, 카메라, 셰이더, 메시, OBJ 로더, 절차적 텍스처, 조명 셰이더, ImGui 패널)을 Claude(Anthropic)의 도움으로 작성함.
 - 기말 발표 버전의 다음 기능도 Claude(Anthropic)의 도움으로 작성함: PBR 셰이더와 HDR/톤 매핑, Shadow mapping(PCF), triplanar 텍스처와 normal 맵, QEM 간략화와 LOD, normal transfer, BVH와 picking, 감상(orbit) 카메라, 작품 조작, 기둥과 점광원, ImGui 작품 정보·큐레이터 패널.
+- 전시장 디자인 개선(오크 마루, 포인트 벽, 입구와 복도, 플린스 받침대와 명판, 벤치, 차단봉, 조명 레일과 스포트 기구, 천창 패널, 작품 이름표)과 SSAO도 Claude(Anthropic)의 도움으로 작성함.
 - 출처 정리(이 문서)도 Claude의 도움을 받아 작성했으며, ❓ 항목은 팀원이 직접 확인해야 함.

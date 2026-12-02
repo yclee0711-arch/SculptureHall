@@ -46,6 +46,8 @@ namespace Primitives {
 MeshData quad(const glm::vec3& origin, const glm::vec3& u, const glm::vec3& v);
 MeshData box(const glm::vec3& size);  // 바닥 중앙이 원점
 MeshData sphere(float radius, int slices = 48, int stacks = 32);
-MeshData cylinder(float radius, float height, int slices = 40);  // 옆면만, 바닥 중앙이 원점
+MeshData cylinder(float radius, float height, int slices = 40, bool caps = false);  // 바닥 중앙이 원점
+MeshData disk(float radius, float y, bool up, int slices = 40);                     // 수평 원판
+MeshData tube(const std::vector<glm::vec3>& path, float radius, int sides = 10);    // 경로를 따라가는 관 (로프)
 void append(MeshData& dst, const MeshData& src);
 }

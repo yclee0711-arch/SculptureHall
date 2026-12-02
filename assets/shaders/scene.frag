@@ -45,6 +45,11 @@ uniform sampler2DArrayShadow uShadowMap;
 uniform int uShadowsOn;
 uniform int uPcfRadius;          // PCF 커널 반경 (1 → 3x3, 2 → 5x5)
 
+uniform sampler2D uAO;           // SSAO 결과 (1 = 트여 있음, 0 = 완전히 가려짐)
+uniform int uUseAO;
+uniform float uAOStrength;
+uniform vec2 uScreenSize;
+
 // ---------------- 재질 ----------------
 uniform vec3 uAlbedo;
 uniform float uMetallic;
@@ -67,7 +72,7 @@ uniform vec3 uHighlight;         // 선택된 조각상 테두리 빛
 uniform vec4 uFlatColor;         // a > 0이면 조명 없이 이 색으로 (와이어프레임 겹쳐 그리기)
 
 uniform int uLightingModel;      // 0: PBR, 1: Blinn-Phong, 2: Toon
-uniform int uRenderMode;         // 0: 조명, 1: normal 시각화, 2: albedo만
+uniform int uRenderMode;         // 0: 조명, 1: normal 시각화, 2: albedo만, 3: SSAO만
 uniform mat3 uNormalMat;
 
 // ---------------- PBR (Cook-Torrance) ----------------
@@ -212,6 +217,12 @@ void main() {
         return;
     }
 
+    float ao = uUseAO == 1 ? mix(1.0, texture(uAO, gl_FragCoord.xy / uScreenSize).r, uAOStrength) : 1.0;
+    if (uRenderMode == 3) {
+        FragColor = vec4(vec3(ao * 0.8), 1.0);
+        return;
+    }
+
     vec3 V = normalize(uViewPos - vWorldPos);
     float metallic = uMetallic, roughness = clamp(uRoughness, 0.04, 1.0);
 
@@ -223,6 +234,7 @@ void main() {
     float envUp = mix(0.5, 1.4, clamp(R.y * 0.5 + 0.5, 0.0, 1.0));
     vec3 color = uAmbient * ((1.0 - Fa) * (1.0 - metallic) * albedo + Fa * envUp);
     if (uLightingModel == 2) color = uAmbient * albedo;
+    color *= ao;  // 간접광은 구석이나 틈에 덜 들어감
 
     // 방향광
     vec3 Ld = normalize(-uDirLightDir);
@@ -242,11 +254,11 @@ void main() {
         color += shade(N, V, L, radiance, albedo, metallic, roughness);
     }
 
-    // 천장 점광원 (그림자 없음)
+    // 천장 점광원 (그림자 맵이 없어서 대신 SSAO로 구석을 어둡게: 넓게 퍼지는 보조광이라 근사가 자연스러움)
     for (int i = 0; i < uNumPoints; ++i) {
         vec3 toLight = uPoints[i].position - vWorldPos;
         float dist = length(toLight);
-        vec3 radiance = uPoints[i].color * uPoints[i].intensity / (dist * dist + 1.0);
+        vec3 radiance = uPoints[i].color * uPoints[i].intensity / (dist * dist + 1.0) * ao;
         color += shade(N, V, toLight / dist, radiance, albedo, metallic, roughness);
     }
 

@@ -26,5 +26,6 @@ private:
 namespace ProceduralTex {
 std::vector<uint8_t> marbleTiles(int size, int tilesPerSide);  // 바닥: 대리석 타일 + 줄눈
 std::vector<uint8_t> plaster(int size);                        // 벽: 회벽
+std::vector<uint8_t> woodPlanks(int size, int rows);           // 바닥: 원목 마루 (rows = 텍스처 한 장의 판재 줄 수)
 std::vector<uint8_t> ceiling(int size);                        // 천장: 밝은 패널
 }

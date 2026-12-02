@@ -7,10 +7,13 @@
 ```
 입력 처리 → 카메라 이동/감상 모드 → picking → LOD 선택
   1) 그림자 패스   조명마다 빛의 시점에서 깊이만 그림        (depth.vert/frag → ShadowMaps)
-  2) 장면 패스     HDR(16비트 float, 4x MSAA) 버퍼에 그림   (scene.vert/frag → HdrTarget)
-  3) 톤 매핑 패스  HDR → 0~1 범위로 압축, 감마 보정         (post.vert/frag → ColorTarget)
-  4) ImGui         패널을 위에 그림
-  5) 화면에 복사, 스크린샷은 3)의 버퍼에서 읽음
+  2) SSAO 패스     normal/깊이 → 주변 차폐 → blur (절반 해상도) (gbuffer, ssao, blur → Ssao)
+  3) 장면 패스     HDR(16비트 float, 4x MSAA) 버퍼에 그림   (scene.vert/frag → HdrTarget)
+  4) 톤 매핑 패스  HDR → 0~1 범위로 압축, 감마 보정         (post.vert/frag → ColorTarget)
+  5) ImGui         이름표와 패널을 위에 그림
+  6) 화면에 복사, 스크린샷은 4)의 버퍼에서 읽음
+
+움직이지 않는 물체(벽, 기둥, 받침대, 벤치, 조명 기구 ...)는 `Prop` 목록 하나에 모아 두고 세 패스가 같이 씀. `castsShadow`가 켜진 것만 그림자 패스에 들어감.
 ```
 
 코드: `src/main.cpp`의 `while (!glfwWindowShouldClose(window))` 루프
@@ -132,18 +135,58 @@
 
 ---
 
+## Advanced 5 (선택). SSAO
+
+**무엇**: 벽과 바닥이 만나는 구석, 받침대와 벤치 밑, 조각의 주름처럼 빛이 잘 들어가지 않는 곳을 어둡게 해서 입체감을 줌.
+
+**어떻게** (`src/Ssao.cpp`, `assets/shaders/gbuffer.*`, `ssao.frag`, `blur.frag`)
+1. **geometry 패스**: 장면을 한 번 더 그려서 픽셀마다 view 공간 normal과 깊이를 저장 (화면 절반 해상도)
+2. **차폐 계산**: 픽셀 위치에서 normal 쪽 반구 안에 16개 점을 뽑음(중심 근처에 더 많이). 각 점을 화면에 투영해서 그 자리의 실제 표면이 점보다 카메라에 가까우면 "가려진 점". 가려진 비율이 차폐. 너무 멀리 떨어진 물체는 무시(range check)
+3. **노이즈 제거**: 픽셀마다 샘플 방향을 무작위로 돌려 줄무늬 대신 잔 노이즈로 만들고, 4×4 평균으로 지움. 깊이 차이가 큰 이웃은 덜 섞어 물체 경계가 번지지 않게 함
+4. **적용**: 장면 셰이더에서 간접광(ambient)과 천장 점광원에 곱함. 스포트라이트와 방향광은 그림자 맵이 처리하므로 곱하지 않음
+
+**시연**: `O` 키로 켜고 끄기, `M` 키로 "SSAO only" 보기, UI에서 반경과 세기 조절
+
+| SSAO 결과만 보기 | SSAO 끔 |
+|---|---|
+| ![](final_ssao.jpg) | ![](final_nossao.jpg) |
+
+---
+
+## 전시장 디자인
+
+실제 미술관처럼 보이도록 재질, 조명 기구, 소품을 정리함. 외부 asset 없이 모두 코드로 만듦.
+
+| 요소 | 구현 | 코드 |
+|---|---|---|
+| 오크 마루 | 판재 폭 18cm, 줄마다 이음매를 엇갈리고 판재마다 색을 조금씩 다르게. 나뭇결은 판재 방향으로 길게 늘린 노이즈로 sin 무늬를 비틀어 만듦 | `ProceduralTex::woodPlanks` |
+| 포인트 벽 | 중앙 뒤쪽 벽만 짙은 버건디. 흰 대리석 다비드와 금색 부처상이 돋보임 | `accentMesh` |
+| 입구 | 앞쪽 벽에 문 구멍, 문틀, 조명이 없는 복도 | `main.cpp` 전시홀 부분 |
+| 받침대(플린스) | 본체가 6cm 떠 있고 아래는 안으로 들어간 어두운 줄눈. 관람객 쪽 면에 청동 명판 | `plinthBody`, `plinthReveal`, `plaqueMesh` |
+| 조명 기구 | 천장 레일 2줄에 원통형 스포트 기구. 기구는 빛 방향으로 겨눠져 있고 렌즈가 발광함. 빛 색은 3000K 정도의 따뜻한 색 | `alignY`, `railMesh`, `canMesh`, `lensMesh` |
+| 천창 패널 | 천장 점광원 위치에 발광 패널 | `panelMesh` |
+| 소품 | 관람용 벤치 2개, 중앙 작품 둘레의 황동 차단봉 4개와 처진 벨벳 로프(포물선 경로를 따라 만든 관) | `Primitives::tube`, `benchSeat` |
+| 이름표 | 작품에 6m 안으로 다가가면 작품 위에 이름과 작가가 서서히 나타남 (3D 위치를 화면 좌표로 투영해 ImGui로 그림) | `UI.cpp`의 `drawLabels` |
+| 충돌 | 벤치와 차단봉 둘레도 지나갈 수 없음 | `obstacles` |
+
+| 입구 | 조명 레일과 천창 | 이름표 |
+|---|---|---|
+| ![](final_entrance.jpg) | ![](final_ceiling.jpg) | ![](final_labels.jpg) |
+
+---
+
 ## Basics
 
 | 요구사항 | 구현 | 코드 |
 |---|---|---|
-| 전시 공간 | 사각형 메시로 바닥·벽·천장. normal = cross(u, v)가 방 안쪽을 향하도록 꼭짓점 순서를 정함. UV를 미터 단위로 두고 재질의 uvScale로 반복 | `Primitives::quad`, `main.cpp` 전시홀 부분 |
+| 전시 공간 | 사각형 메시로 바닥·벽·천장 (입구 벽은 문 구멍을 남기고 세 조각). normal = cross(u, v)가 방 안쪽을 향하도록 꼭짓점 순서를 정함. UV를 미터 단위로 두고 재질의 uvScale로 반복 | `Primitives::quad`, `main.cpp` 전시홀 부분 |
 | 전시 오브젝트 | OBJ 로더 직접 구현(v/vt/vn, 음수 인덱스, 다각형 분할, 정점 중복 제거), normal이 없으면 면 normal 평균, 높이 기준 정규화. 기둥은 원기둥 프리미티브 | `ObjLoader.cpp`, `Mesh.cpp` |
-| 재질과 텍스처 | 전시홀은 절차적 텍스처(value noise), 조각상은 triplanar 색 텍스처 + normal 맵 | `Texture.cpp`, `scene.frag`의 `triplanarColor/Normal` |
+| 재질과 텍스처 | 전시홀은 절차적 텍스처(오크 마루, 회벽), 조각상은 triplanar 색 텍스처 + normal 맵 | `Texture.cpp`, `scene.frag`의 `triplanarColor/Normal` |
 | 조명 | 방향광, 점광원 4개(낮), 스포트라이트 6개(부드러운 원뿔), 거리 제곱 감쇠, 감마 보정 | `scene.frag` |
-| 카메라 | 걷기: 수평 이동 + AABB 충돌(받침대·기둥은 가장 짧은 축으로 밀어냄, 벽은 clamp). 감상: 작품 중심을 도는 orbit, 거리를 부드럽게 보간 | `Camera.cpp` |
+| 카메라 | 걷기: 수평 이동 + AABB 충돌(받침대·기둥·벤치·차단봉은 가장 짧은 축으로 밀어냄, 벽은 clamp). 감상: 작품 중심을 도는 orbit, 거리를 부드럽게 보간 | `Camera.cpp` |
 | 오브젝트 조작 | 클릭 picking, Q/E 회전, Z/X 크기, R 초기화, 자동 회전 | `main.cpp`의 `keyCallback` |
 | UI | 메인 패널(조명·렌더링·LOD·작품 목록), 작품 정보 패널(작가·연도·소장처·재질), 큐레이터 패널 | `UI.cpp` |
-| 추가 인터랙션 | 조명 모델 3종, 보기 모드(normal, albedo), 와이어프레임, 낮/밤 | `scene.frag`, `UI.cpp` |
+| 추가 인터랙션 | 조명 모델 3종, 보기 모드(normal, albedo, SSAO), 와이어프레임, 낮/밤 | `scene.frag`, `UI.cpp` |
 
 ### Triplanar 텍스처와 normal 맵
 

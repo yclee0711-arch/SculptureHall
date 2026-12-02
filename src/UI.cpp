@@ -1,10 +1,13 @@
 // ImGui 패널: 메인 설정, 작품 정보, 큐레이터 통계
 #include <imgui.h>
+#include <algorithm>
+#include <cmath>
+#include <string>
 #include "Scene.h"
 
 namespace {
 const char* LIGHTING_MODELS[] = {"PBR (Cook-Torrance)", "Blinn-Phong", "Toon"};
-const char* VIEW_MODES[] = {"Lit", "Normals", "Albedo only"};
+const char* VIEW_MODES[] = {"Lit", "Normals", "Albedo only", "SSAO only"};
 const char* TONE_MAPS[] = {"None (clamp)", "Reinhard", "ACES filmic"};
 const ImVec4 LOD_COLORS[LOD_COUNT] = {{0.2f, 0.75f, 0.3f, 1}, {0.95f, 0.75f, 0.15f, 1}, {0.9f, 0.25f, 0.2f, 1}};
 
@@ -34,7 +37,7 @@ void drawMainPanel(AppState& app, ExhibitList& exhibits, std::vector<SpotLight>&
         ImGui::BulletText("Esc: leave view / deselect");
         ImGui::BulletText("N: day/night, L: lighting model");
         ImGui::BulletText("M: view mode, P: wireframe, H: shadows");
-        ImGui::BulletText("T: tone mapping, C: curator mode");
+        ImGui::BulletText("T: tone mapping, O: SSAO, C: curator mode");
         ImGui::BulletText("F1: toggle UI, F12: screenshot");
     }
 
@@ -68,13 +71,18 @@ void drawMainPanel(AppState& app, ExhibitList& exhibits, std::vector<SpotLight>&
     if (ImGui::CollapsingHeader("Rendering", ImGuiTreeNodeFlags_DefaultOpen)) {
         RenderSettings& r = app.render;
         ImGui::Combo("Lighting model", &r.lightingModel, LIGHTING_MODELS, 3);
-        ImGui::Combo("View", &r.viewMode, VIEW_MODES, 3);
+        ImGui::Combo("View", &r.viewMode, VIEW_MODES, 4);
         ImGui::Checkbox("Wireframe", &r.wireframe);
         ImGui::SameLine();
         ImGui::Checkbox("Normal maps", &r.normalMaps);
         ImGui::Checkbox("Shadows", &r.shadows);
         ImGui::SameLine();
         ImGui::SliderInt("PCF radius", &r.pcfRadius, 0, 3);
+        ImGui::Checkbox("SSAO", &r.ssao);
+        ImGui::SameLine();
+        ImGui::Checkbox("Name labels", &r.labels);
+        ImGui::SliderFloat("SSAO radius", &r.ssaoRadius, 0.1f, 1.5f, "%.2f m");
+        ImGui::SliderFloat("SSAO strength", &r.ssaoStrength, 0.0f, 1.0f);
         ImGui::Combo("Tone mapping", &r.toneMap, TONE_MAPS, 3);
         ImGui::SliderFloat("Exposure", &r.exposure, 0.1f, 4.0f, "%.2f", ImGuiSliderFlags_Logarithmic);
         ImGui::SliderFloat("Walk speed", &app.camera.speed, 1.0f, 8.0f);
@@ -186,4 +194,33 @@ void drawCuratorPanel(AppState& app, ExhibitList& exhibits) {
         ImGui::EndTable();
     }
     ImGui::End();
+}
+
+void drawLabels(AppState& app, ExhibitList& exhibits, const glm::mat4& viewProj) {
+    if (!app.render.labels || app.camera.mode == Camera::Mode::Orbit) return;
+    ImGuiIO& io = ImGui::GetIO();
+    ImDrawList* dl = ImGui::GetBackgroundDrawList();  // 패널보다 아래에 그려짐
+    for (size_t i = 0; i < exhibits.size(); ++i) {
+        const Exhibit& e = *exhibits[i];
+        glm::vec3 anchor(e.floorPos.x, e.pedestalSize.y + e.height * e.scale + 0.2f, e.floorPos.y);
+        float dist = glm::length(app.camera.position - anchor);
+        // 가까이 다가가면 서서히 나타남 (6m → 4.5m)
+        float alpha = glm::clamp((6.0f - dist) / 1.5f, 0.0f, 1.0f);
+        if (alpha <= 0.0f) continue;
+        glm::vec4 clip = viewProj * glm::vec4(anchor, 1.0f);
+        if (clip.w <= 0.1f) continue;  // 카메라 뒤
+        glm::vec2 ndc = glm::vec2(clip) / clip.w;
+        if (std::abs(ndc.x) > 1.1f || std::abs(ndc.y) > 1.1f) continue;
+        ImVec2 pos((ndc.x * 0.5f + 0.5f) * io.DisplaySize.x, (0.5f - ndc.y * 0.5f) * io.DisplaySize.y);
+
+        std::string line2 = e.info.year == "-" ? e.info.artist : e.info.artist + ", " + e.info.year;
+        ImVec2 s1 = ImGui::CalcTextSize(e.name.c_str()), s2 = ImGui::CalcTextSize(line2.c_str());
+        float w = std::max(s1.x, s2.x) + 20.0f, h = s1.y + s2.y + 14.0f;
+        ImVec2 tl(pos.x - w * 0.5f, pos.y - h), br(pos.x + w * 0.5f, pos.y);
+        int a = (int)(alpha * 255);
+        dl->AddRectFilled(tl, br, IM_COL32(16, 14, 12, a * 200 / 255), 4.0f);
+        dl->AddLine(ImVec2(tl.x + 8, br.y - s2.y - 9), ImVec2(br.x - 8, br.y - s2.y - 9), IM_COL32(200, 160, 90, a / 2));
+        dl->AddText(ImVec2(pos.x - s1.x * 0.5f, tl.y + 5), IM_COL32(255, 220, 160, a), e.name.c_str());
+        dl->AddText(ImVec2(pos.x - s2.x * 0.5f, br.y - s2.y - 5), IM_COL32(220, 220, 220, a), line2.c_str());
+    }
 }

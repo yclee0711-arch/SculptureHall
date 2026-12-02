@@ -24,6 +24,7 @@
 #include "RenderTargets.h"
 #include "Scene.h"
 #include "Shader.h"
+#include "Ssao.h"
 
 #define STB_IMAGE_WRITE_IMPLEMENTATION
 #include <stb_image_write.h>
@@ -38,6 +39,7 @@ __declspec(dllexport) int AmdPowerXpressRequestHighPerformance = 1;
 
 static AppState g;
 static ExhibitList* gExhibits = nullptr;  // 키 입력에서 선택된 작품을 조작하기 위해
+static bool gShotMode = false;            // --shot 실행 중에는 키보드/마우스 입력을 무시 (창이 포커스를 가져가므로)
 
 constexpr int SHADOW_SIZE = 2048;
 
@@ -49,6 +51,27 @@ glm::mat4 Exhibit::modelMatrix() const {
 
 glm::vec3 Exhibit::center() const {
     return glm::vec3(floorPos.x, pedestalSize.y + height * scale * 0.55f, floorPos.y);
+}
+
+// 움직이지 않는 물체 하나 (벽, 기둥, 받침대, 벤치, 조명 기구 ...)
+struct Prop {
+    const Mesh* mesh;
+    const Material* mat;
+    glm::mat4 model;
+    bool castsShadow;
+};
+
+// 메시의 +y축이 dir을 향하도록 돌리고 pos로 옮기는 행렬 (원통형 조명 기구를 빛 방향으로 겨눌 때)
+static glm::mat4 alignY(const glm::vec3& pos, const glm::vec3& dir) {
+    glm::vec3 y = glm::normalize(dir);
+    glm::vec3 x = glm::normalize(glm::cross(y, std::abs(y.z) < 0.9f ? glm::vec3(0, 0, 1) : glm::vec3(1, 0, 0)));
+    glm::vec3 z = glm::cross(x, y);
+    glm::mat4 m(1.0f);
+    m[0] = glm::vec4(x, 0.0f);
+    m[1] = glm::vec4(y, 0.0f);
+    m[2] = glm::vec4(z, 0.0f);
+    m[3] = glm::vec4(pos, 1.0f);
+    return m;
 }
 
 // ---------------------------------------------------------------------------
@@ -141,6 +164,7 @@ static void enterViewing(int idx) {
 // 입력
 // ---------------------------------------------------------------------------
 static void keyCallback(GLFWwindow*, int key, int, int action, int) {
+    if (gShotMode) return;
     if (action != GLFW_PRESS && action != GLFW_REPEAT) return;
     if (key == GLFW_KEY_F1 && action == GLFW_PRESS) g.showUI = !g.showUI;
     if (key == GLFW_KEY_F12 && action == GLFW_PRESS) g.screenshotRequested = true;
@@ -168,15 +192,17 @@ static void keyCallback(GLFWwindow*, int key, int, int action, int) {
         else enterViewing(g.selected);
     }
     if (key == GLFW_KEY_N) g.lighting.night ? g.lighting.applyDay() : g.lighting.applyNight();
-    if (key == GLFW_KEY_M) g.render.viewMode = (g.render.viewMode + 1) % 3;
+    if (key == GLFW_KEY_M) g.render.viewMode = (g.render.viewMode + 1) % 4;
     if (key == GLFW_KEY_L) g.render.lightingModel = (g.render.lightingModel + 1) % 3;
     if (key == GLFW_KEY_P) g.render.wireframe = !g.render.wireframe;
     if (key == GLFW_KEY_H) g.render.shadows = !g.render.shadows;
     if (key == GLFW_KEY_T) g.render.toneMap = (g.render.toneMap + 1) % 3;
     if (key == GLFW_KEY_C) g.render.curatorMode = !g.render.curatorMode;
+    if (key == GLFW_KEY_O) g.render.ssao = !g.render.ssao;
 }
 
 static void mouseButtonCallback(GLFWwindow* win, int button, int action, int) {
+    if (gShotMode) return;
     if (button == GLFW_MOUSE_BUTTON_LEFT && action == GLFW_PRESS && !ImGui::GetIO().WantCaptureMouse) {
         // 클릭 → 작품 선택, 같은 작품을 빠르게 두 번 클릭 → 감상 모드
         static double lastClick = -1.0;
@@ -242,6 +268,7 @@ int main(int argc, char** argv) {
     glm::vec2 shotClick(-1.0f);  // click=0.5,0.4 → 창의 그 비율 위치를 클릭한 것처럼 (picking 확인용)
     if (argc >= 3 && std::string(argv[1]) == "--shot") {
         shotPath = argv[2];
+        gShotMode = true;
         if (argc >= 8) {
             g.camera.position = glm::vec3(std::stof(argv[3]), std::stof(argv[4]), std::stof(argv[5]));
             g.camera.yaw = std::stof(argv[6]);
@@ -256,6 +283,8 @@ int main(int argc, char** argv) {
             else if (a == "curator") g.render.curatorMode = true;
             else if (a == "wire") g.render.wireframe = true;
             else if (a == "normals") g.render.viewMode = 1;
+            else if (a == "ao") g.render.viewMode = 3;
+            else if (a == "nossao") g.render.ssao = false;
             else if (a == "nonormalmap") g.render.normalMaps = false;
             else if (a.rfind("tonemap=", 0) == 0) g.render.toneMap = std::stoi(a.substr(8));
             else if (a.rfind("select=", 0) == 0) g.selected = std::stoi(a.substr(7));
@@ -318,9 +347,9 @@ int main(int argc, char** argv) {
 
     // --- 텍스처: assets/textures에 파일이 있으면 사용, 없으면 절차적 텍스처 ---
     Texture floorTex, wallTex, ceilTex;
-    if (!floorTex.loadFile(ASSET_DIR "textures/floor.png")) floorTex.create(1024, 1024, ProceduralTex::marbleTiles(1024, 2));
+    if (!floorTex.loadFile(ASSET_DIR "textures/floor.png")) floorTex.create(2048, 2048, ProceduralTex::woodPlanks(2048, 12));
     if (!wallTex.loadFile(ASSET_DIR "textures/wall.png")) wallTex.create(512, 512, ProceduralTex::plaster(512));
-    if (!ceilTex.loadFile(ASSET_DIR "textures/ceiling.png")) ceilTex.create(256, 256, ProceduralTex::ceiling(256));
+    if (!ceilTex.loadFile(ASSET_DIR "textures/ceiling.png")) ceilTex.create(512, 512, ProceduralTex::plaster(512));
 
     // 조각상 재질 텍스처 (색은 sRGB, normal 맵은 방향 데이터라 선형으로)
     Texture goldC, goldN, marbleC, marbleN, bronzeC, bronzeN, plasterC, plasterN;
@@ -334,20 +363,39 @@ int main(int argc, char** argv) {
 
     // --- 전시홀: 모든 면의 normal이 방 안쪽을 향함 ---
     float hx = ROOM_W * 0.5f, hz = ROOM_D * 0.5f;
+    const float doorHalf = 1.3f, doorH = 3.2f, corridorD = 3.0f;  // 앞쪽 벽 가운데 입구
     Mesh floorMesh(Primitives::quad({-hx, 0, hz}, {ROOM_W, 0, 0}, {0, 0, -ROOM_D}));
     Mesh ceilMesh(Primitives::quad({-hx, ROOM_H, -hz}, {ROOM_W, 0, 0}, {0, 0, ROOM_D}));
     MeshData walls;
     Primitives::append(walls, Primitives::quad({-hx, 0, -hz}, {ROOM_W, 0, 0}, {0, ROOM_H, 0}));   // 뒤
-    Primitives::append(walls, Primitives::quad({hx, 0, hz}, {-ROOM_W, 0, 0}, {0, ROOM_H, 0}));    // 앞(입구)
     Primitives::append(walls, Primitives::quad({-hx, 0, hz}, {0, 0, -ROOM_D}, {0, ROOM_H, 0}));   // 왼쪽
     Primitives::append(walls, Primitives::quad({hx, 0, -hz}, {0, 0, ROOM_D}, {0, ROOM_H, 0}));    // 오른쪽
+    // 앞(입구) 벽: 문 구멍을 남기고 세 조각
+    Primitives::append(walls, Primitives::quad({-doorHalf, 0, hz}, {-(hx - doorHalf), 0, 0}, {0, ROOM_H, 0}));
+    Primitives::append(walls, Primitives::quad({hx, 0, hz}, {-(hx - doorHalf), 0, 0}, {0, ROOM_H, 0}));
+    Primitives::append(walls, Primitives::quad({doorHalf, doorH, hz}, {-2 * doorHalf, 0, 0}, {0, ROOM_H - doorH, 0}));
     Mesh wallMesh(walls);
+    // 중앙 뒤쪽의 짙은 색 포인트 벽 (흰 대리석 다비드와 금색 부처상이 돋보이도록)
+    Mesh accentMesh(Primitives::quad({-3.4f, 0, -hz + 0.004f}, {6.8f, 0, 0}, {0, ROOM_H, 0}));
+
+    // 입구 뒤 복도 (조명이 없어 어둡게 보임)
+    MeshData corridorWalls, corridorFloor;
+    float cz = hz + corridorD;
+    Primitives::append(corridorFloor, Primitives::quad({-doorHalf, 0, cz}, {2 * doorHalf, 0, 0}, {0, 0, -corridorD}));
+    Primitives::append(corridorWalls, Primitives::quad({-doorHalf, doorH, hz}, {2 * doorHalf, 0, 0}, {0, 0, corridorD}));
+    Primitives::append(corridorWalls, Primitives::quad({-doorHalf, 0, cz}, {0, 0, -corridorD}, {0, doorH, 0}));
+    Primitives::append(corridorWalls, Primitives::quad({doorHalf, 0, hz}, {0, 0, corridorD}, {0, doorH, 0}));
+    Primitives::append(corridorWalls, Primitives::quad({doorHalf, 0, cz}, {-2 * doorHalf, 0, 0}, {0, doorH, 0}));
+    Mesh corridorWallMesh(corridorWalls), corridorFloorMesh(corridorFloor);
+    Mesh doorJamb(Primitives::box({0.14f, doorH + 0.14f, 0.24f}));
+    Mesh doorLintel(Primitives::box({2 * doorHalf + 0.28f, 0.14f, 0.24f}));
 
     // 벽 아래 걸레받이 (어두운 띠)
     MeshData skirting;
     float sk = 0.12f, th = 0.03f;
     Primitives::append(skirting, Primitives::quad({-hx, 0, -hz + th}, {ROOM_W, 0, 0}, {0, sk, 0}));
-    Primitives::append(skirting, Primitives::quad({hx, 0, hz - th}, {-ROOM_W, 0, 0}, {0, sk, 0}));
+    Primitives::append(skirting, Primitives::quad({-doorHalf, 0, hz - th}, {-(hx - doorHalf), 0, 0}, {0, sk, 0}));
+    Primitives::append(skirting, Primitives::quad({hx, 0, hz - th}, {-(hx - doorHalf), 0, 0}, {0, sk, 0}));
     Primitives::append(skirting, Primitives::quad({-hx + th, 0, hz}, {0, 0, -ROOM_D}, {0, sk, 0}));
     Primitives::append(skirting, Primitives::quad({hx - th, 0, -hz}, {0, 0, ROOM_D}, {0, sk, 0}));
     Mesh skirtingMesh(skirting);
@@ -357,12 +405,34 @@ int main(int argc, char** argv) {
     Mesh pillarShaft(Primitives::cylinder(0.26f, ROOM_H));
     Mesh pillarBase(Primitives::box({0.72f, 0.22f, 0.72f}));
 
-    Material floorMat{{1, 1, 1}, 0.0f, 0.22f, &floorTex, {0.5f, 0.5f}};  // 텍스처 1장 = 2m (타일 1m)
+    // 관람용 벤치, 중앙 작품 둘레의 차단봉, 작품 명판, 천장 조명 레일
+    Mesh benchSeat(Primitives::box({2.0f, 0.07f, 0.46f}));
+    Mesh benchLeg(Primitives::box({0.06f, 0.4f, 0.42f}));
+    Mesh postMesh(Primitives::cylinder(0.025f, 0.92f, 20, true));
+    Mesh postBase(Primitives::cylinder(0.14f, 0.025f, 32, true));
+    Mesh postTop(Primitives::sphere(0.045f, 20, 12));
+    Mesh plaqueMesh(Primitives::box({0.34f, 0.2f, 0.012f}));
+    Mesh railMesh(Primitives::box({16.5f, 0.035f, 0.06f}));
+    Mesh stemMesh(Primitives::cylinder(0.012f, 1.0f, 12, true));
+    Mesh canMesh(Primitives::cylinder(0.075f, 0.26f, 32, true));
+    Mesh lensMesh(Primitives::cylinder(0.064f, 0.006f, 32, true));
+
+    // 오크 마루: 판재 폭 18cm, 텍스처 한 장 = 12줄 = 2.16m
+    Material floorMat{{1, 1, 1}, 0.0f, 0.38f, &floorTex, glm::vec2(1.0f / 2.16f)};
     Material wallMat{{1, 1, 1}, 0.0f, 0.9f, &wallTex, {0.25f, 0.25f}};
-    Material ceilMat{{1, 1, 1}, 0.0f, 0.95f, &ceilTex, {0.5f, 0.5f}};
+    Material accentMat{{0.42f, 0.1f, 0.12f}, 0.0f, 0.92f, &wallTex, {0.25f, 0.25f}};
+    Material ceilMat{{1.05f, 1.05f, 1.05f}, 0.0f, 0.95f, &ceilTex, {0.25f, 0.25f}};
+    Material corridorMat{{0.12f, 0.12f, 0.13f}, 0.0f, 0.9f, &wallTex, {0.25f, 0.25f}};
+    Material corridorFloorMat{{0.3f, 0.3f, 0.3f}, 0.0f, 0.5f, &floorTex, glm::vec2(1.0f / 2.16f)};
     Material skirtingMat{{0.12f, 0.11f, 0.10f}, 0.0f, 0.45f};
-    Material pedestalMat{{0.86f, 0.85f, 0.83f}, 0.0f, 0.6f};
+    Material pedestalMat{{0.88f, 0.87f, 0.85f}, 0.0f, 0.6f};
+    Material revealMat{{0.04f, 0.04f, 0.04f}, 0.0f, 0.8f};      // 받침대 아래 그림자 줄눈
     Material pillarMat{{0.95f, 0.94f, 0.92f}, 0.0f, 0.55f, &wallTex, {0.5f, 0.5f}};
+    Material darkMetal{{0.035f, 0.035f, 0.035f}, 0.8f, 0.4f};    // 조명 기구, 레일, 벤치 다리, 문틀
+    Material benchWood{{0.62f, 0.48f, 0.38f}, 0.0f, 0.45f, &floorTex, {0.9f, 0.9f}};
+    Material brass{{0.95f, 0.76f, 0.42f}, 1.0f, 0.25f};
+    Material velvet{{0.36f, 0.03f, 0.05f}, 0.0f, 0.95f};
+    Material plaqueMat{{0.14f, 0.11f, 0.08f}, 0.6f, 0.45f};
     Material fixtureMat{{1.0f, 0.95f, 0.85f}, 0.0f, 0.9f};
 
     // --- 전시물 재질: 금속(금, 청동)과 비금속(대리석, 석고)이 PBR 값으로 구분됨 ---
@@ -414,9 +484,10 @@ int main(int argc, char** argv) {
 
     // 조각상 로드 → 정규화 → 정점 용접 → BVH → QEM으로 LOD 생성 (결과는 assets/cache에 저장해 다음 실행부터 재사용)
     std::filesystem::create_directories(ASSET_DIR "cache");
-    Mesh pedestalMeshes[6];
+    Mesh plinthBody[6], plinthReveal[6];
     std::vector<AABB2D> obstacles;
     std::vector<SpotLight> spots;
+    std::vector<glm::vec3> spotPivots;  // 조명 기구가 레일에 매달린 지점
     for (size_t i = 0; i < exhibits.size(); ++i) {
         Exhibit& e = *exhibits[i];
         std::string path = ASSET_DIR "models/" + e.objFile;
@@ -448,28 +519,100 @@ int main(int argc, char** argv) {
             std::cout << "[Exhibit] " << e.name << ": " << e.objFile << " not found, using placeholder\n";
         }
 
-        pedestalMeshes[i].upload(Primitives::box(e.pedestalSize));
-        glm::vec2 half(e.pedestalSize.x * 0.5f, e.pedestalSize.z * 0.5f);
+        // 받침대: 본체가 바닥에서 6cm 떠 있고 그 아래는 안쪽으로 들어간 어두운 띠 (미술관 플린스 형태)
+        glm::vec3 ps = e.pedestalSize;
+        plinthBody[i].upload(Primitives::box({ps.x, ps.y - 0.06f, ps.z}));
+        plinthReveal[i].upload(Primitives::box({ps.x - 0.08f, 0.06f, ps.z - 0.08f}));
+        glm::vec2 half(ps.x * 0.5f, ps.z * 0.5f);
+        if (i == 0) half = glm::vec2(1.35f);  // 중앙 작품은 차단봉 둘레까지 못 들어감
         obstacles.push_back({e.floorPos - half, e.floorPos + half});
 
-        // 천장에서 조각상 중심을 비추는 스포트라이트 (관람객 쪽으로 약간 앞에서)
+        // 천장 레일에 달린 스포트라이트가 조각상 중심을 비춤 (관람객 쪽으로 약간 앞에서)
         SpotLight s;
         float towardViewer = e.floorPos.y < 0.0f ? 1.6f : -1.6f;
         if (i == 0) towardViewer = 1.6f;
-        s.position = glm::vec3(e.floorPos.x, ROOM_H - 0.15f, e.floorPos.y + towardViewer);
-        glm::vec3 target(e.floorPos.x, e.pedestalSize.y + e.height * 0.5f, e.floorPos.y);
-        s.direction = glm::normalize(target - s.position);
+        glm::vec3 pivot(e.floorPos.x, ROOM_H - 0.38f, e.floorPos.y + towardViewer);
+        glm::vec3 target(e.floorPos.x, ps.y + e.height * 0.5f, e.floorPos.y);
+        s.direction = glm::normalize(target - pivot);
+        s.position = pivot + s.direction * 0.21f;  // 원통 앞쪽 렌즈 위치
         spots.push_back(s);
+        spotPivots.push_back(pivot);
     }
     for (const glm::vec2& p : pillarPos) obstacles.push_back({p - glm::vec2(0.36f), p + glm::vec2(0.36f)});
 
-    // 천장 점광원 4개 (낮 모드의 전체 조명)
+    // 천장 점광원 4개 (낮 모드의 전체 조명, 천창처럼 보이는 발광 패널)
     std::vector<PointLight> points;
     for (glm::vec2 p : {glm::vec2(-5.0f, -1.0f), glm::vec2(5.0f, -1.0f), glm::vec2(-5.0f, 4.5f), glm::vec2(5.0f, 4.5f)})
         points.push_back({glm::vec3(p.x, ROOM_H - 0.3f, p.y)});
+    Mesh panelMesh(Primitives::box({2.4f, 0.04f, 1.0f}));
 
-    Mesh fixtureMesh(Primitives::box({0.25f, 0.12f, 0.25f}));
-    Mesh panelMesh(Primitives::box({1.2f, 0.04f, 1.2f}));
+    // 차단봉 4개와 그 사이에 처진 로프 (포물선으로 근사)
+    const float postR = 1.3f, ropeY = 0.86f, sag = 0.12f;
+    const glm::vec2 postPos[4] = {{-postR, -postR}, {postR, -postR}, {postR, postR}, {-postR, postR}};
+    MeshData ropes;
+    for (int k = 0; k < 4; ++k) {
+        glm::vec3 a(postPos[k].x, ropeY, postPos[k].y), b(postPos[(k + 1) % 4].x, ropeY, postPos[(k + 1) % 4].y);
+        std::vector<glm::vec3> path;
+        for (int s = 0; s <= 16; ++s) {
+            float t = s / 16.0f;
+            path.push_back(glm::mix(a, b, t) - glm::vec3(0, sag * 4.0f * t * (1.0f - t), 0));
+        }
+        Primitives::append(ropes, Primitives::tube(path, 0.018f));
+    }
+    Mesh ropeMesh(ropes);
+
+    // 벤치 2개: 중앙 작품 앞, 다비드 앞
+    const glm::vec2 benchPos[2] = {{0.0f, 3.0f}, {0.0f, -2.6f}};
+    for (const glm::vec2& b : benchPos) obstacles.push_back({b - glm::vec2(1.0f, 0.23f), b + glm::vec2(1.0f, 0.23f)});
+
+    // --- 정적인 물체 목록: 그림자 패스, SSAO 패스, 장면 패스가 같은 목록을 사용 ---
+    std::vector<Prop> props;
+    auto at = [](float x, float y, float z) { return glm::translate(glm::mat4(1.0f), glm::vec3(x, y, z)); };
+    glm::mat4 I(1.0f);
+    props.push_back({&floorMesh, &floorMat, I, false});
+    props.push_back({&wallMesh, &wallMat, I, false});
+    props.push_back({&accentMesh, &accentMat, I, false});
+    props.push_back({&ceilMesh, &ceilMat, I, false});
+    props.push_back({&skirtingMesh, &skirtingMat, I, false});
+    props.push_back({&corridorWallMesh, &corridorMat, I, false});
+    props.push_back({&corridorFloorMesh, &corridorFloorMat, I, false});
+    props.push_back({&doorJamb, &darkMetal, at(-doorHalf - 0.07f, 0, hz), false});
+    props.push_back({&doorJamb, &darkMetal, at(doorHalf + 0.07f, 0, hz), false});
+    props.push_back({&doorLintel, &darkMetal, at(0, doorH, hz), false});
+    for (const glm::vec2& p : pillarPos) {
+        props.push_back({&pillarShaft, &pillarMat, at(p.x, 0, p.y), true});
+        props.push_back({&pillarBase, &pedestalMat, at(p.x, 0, p.y), true});
+        props.push_back({&pillarBase, &pedestalMat, at(p.x, ROOM_H - 0.22f, p.y), true});
+    }
+    for (size_t i = 0; i < exhibits.size(); ++i) {
+        const Exhibit& e = *exhibits[i];
+        glm::vec3 ps = e.pedestalSize;
+        props.push_back({&plinthBody[i], &pedestalMat, at(e.floorPos.x, 0.06f, e.floorPos.y), true});
+        props.push_back({&plinthReveal[i], &revealMat, at(e.floorPos.x, 0.0f, e.floorPos.y), false});
+        // 명판: 관람객이 다가오는 쪽 면
+        float side = (i == 0 || e.floorPos.y < 0.0f) ? 1.0f : -1.0f;
+        glm::mat4 plaque = at(e.floorPos.x, ps.y - 0.34f, e.floorPos.y + side * (ps.z * 0.5f + 0.006f));
+        props.push_back({&plaqueMesh, &plaqueMat, plaque, false});
+    }
+    for (const glm::vec2& b : benchPos) {
+        props.push_back({&benchSeat, &benchWood, at(b.x, 0.4f, b.y), true});
+        props.push_back({&benchLeg, &darkMetal, at(b.x - 0.85f, 0, b.y), true});
+        props.push_back({&benchLeg, &darkMetal, at(b.x + 0.85f, 0, b.y), true});
+    }
+    for (const glm::vec2& p : postPos) {
+        props.push_back({&postBase, &brass, at(p.x, 0, p.y), true});
+        props.push_back({&postMesh, &brass, at(p.x, 0, p.y), true});
+        props.push_back({&postTop, &brass, at(p.x, 0.92f, p.y), true});
+    }
+    props.push_back({&ropeMesh, &velvet, I, true});
+    for (float z : {-3.0f, 1.6f}) props.push_back({&railMesh, &darkMetal, at(0, ROOM_H - 0.035f, z), false});
+    for (size_t i = 0; i < spots.size(); ++i) {
+        glm::vec3 pv = spotPivots[i];
+        glm::mat4 stem = glm::scale(at(pv.x, pv.y, pv.z), glm::vec3(1.0f, ROOM_H - 0.035f - pv.y, 1.0f));
+        props.push_back({&stemMesh, &darkMetal, stem, false});
+        props.push_back({&canMesh, &darkMetal, alignY(pv - spots[i].direction * 0.06f, spots[i].direction), false});
+    }
+
     AABB2D roomBounds{{-hx, -hz}, {hx, hz}};
 
     ShadowMaps shadowMaps;
@@ -478,6 +621,8 @@ int main(int argc, char** argv) {
     shadowMaps.create(SHADOW_SIZE, dirShadowLayer + 1);
     HdrTarget hdr;
     ColorTarget ldr;
+    Ssao ssao;
+    if (!ssao.init()) return 1;
     GLuint emptyVao;  // 화면 전체 삼각형용 (정점 데이터 없음, 코어 프로필은 VAO가 필요)
     glGenVertexArrays(1, &emptyVao);
 
@@ -509,7 +654,7 @@ int main(int argc, char** argv) {
 
         // --- 이동 ---
         if (g.camera.mode == Camera::Mode::Walk) {
-            if (!ImGui::GetIO().WantCaptureKeyboard) {
+            if (!ImGui::GetIO().WantCaptureKeyboard && !gShotMode) {
                 glm::vec3 dir(0.0f);
                 if (glfwGetKey(window, GLFW_KEY_W) == GLFW_PRESS) dir.z += 1;
                 if (glfwGetKey(window, GLFW_KEY_S) == GLFW_PRESS) dir.z -= 1;
@@ -560,17 +705,14 @@ int main(int argc, char** argv) {
             glPolygonOffset(2.0f, 4.0f);  // 깊이를 조금 뒤로 밀어 shadow acne 줄임
             auto drawCasters = [&](const glm::mat4& lightMat) {
                 depthShader.set("uLightMat", lightMat);
-                for (size_t i = 0; i < exhibits.size(); ++i) {
-                    const Exhibit& e = *exhibits[i];
-                    depthShader.set("uModel", glm::translate(glm::mat4(1.0f), glm::vec3(e.floorPos.x, 0.0f, e.floorPos.y)));
-                    pedestalMeshes[i].draw();
-                    depthShader.set("uModel", e.modelMatrix());
-                    e.lods[std::max(e.currentLod, 1)].draw();  // 그림자는 LOD1로도 충분 (성능)
+                for (const Prop& p : props) {
+                    if (!p.castsShadow) continue;  // 벽, 바닥처럼 그림자를 받기만 하는 면은 제외
+                    depthShader.set("uModel", p.model);
+                    p.mesh->draw();
                 }
-                for (const glm::vec2& p : pillarPos) {
-                    depthShader.set("uModel", glm::translate(glm::mat4(1.0f), glm::vec3(p.x, 0.0f, p.y)));
-                    pillarShaft.draw();
-                    pillarBase.draw();
+                for (const auto& e : exhibits) {
+                    depthShader.set("uModel", e->modelMatrix());
+                    e->lods[std::max(e->currentLod, 1)].draw();  // 그림자는 LOD1로도 충분 (성능)
                 }
             };
             for (size_t i = 0; i < spots.size(); ++i) {
@@ -586,7 +728,22 @@ int main(int argc, char** argv) {
             glDisable(GL_POLYGON_OFFSET_FILL);
         }
 
-        // --- 2) 장면 패스: HDR 버퍼에 그림 ---
+        // --- 2) SSAO 패스: view 공간 normal/깊이를 그리고 주변 차폐를 계산 ---
+        glm::mat4 view = g.camera.view(), proj = g.camera.projection(aspect);
+        if (g.render.ssao) {
+            ssao.resize(fbw, fbh);
+            Shader& gs = ssao.beginGeometry(view, proj);
+            auto drawGeom = [&](const Mesh& mesh, const glm::mat4& model) {
+                gs.set("uModel", model);
+                gs.set("uNormalMat", glm::mat3(glm::transpose(glm::inverse(view * model))));
+                mesh.draw();
+            };
+            for (const Prop& p : props) drawGeom(*p.mesh, p.model);
+            for (const auto& e : exhibits) drawGeom(e->lods[e->currentLod], e->modelMatrix());
+            ssao.compute(proj, g.render.ssaoRadius, 0.025f, g.render.ssaoPower);
+        }
+
+        // --- 3) 장면 패스: HDR 버퍼에 그림 ---
         hdr.resize(fbw, fbh, 4);
         hdr.bindForScene();
         glClearColor(0.0f, 0.0f, 0.0f, 1.0f);
@@ -594,8 +751,13 @@ int main(int argc, char** argv) {
         glPolygonMode(GL_FRONT_AND_BACK, g.render.wireframe ? GL_LINE : GL_FILL);
 
         shader.use();
-        shader.set("uView", g.camera.view());
-        shader.set("uProj", g.camera.projection(aspect));
+        shader.set("uView", view);
+        shader.set("uProj", proj);
+        shader.set("uAO", 4);
+        ssao.bindResult(4);
+        shader.set("uUseAO", g.render.ssao ? 1 : 0);
+        shader.set("uAOStrength", g.render.ssaoStrength);
+        shader.set("uScreenSize", glm::vec2((float)fbw, (float)fbh));
         shader.set("uViewPos", g.camera.position);
         shader.set("uRenderMode", g.render.viewMode);
         shader.set("uLightingModel", g.render.lightingModel);
@@ -646,40 +808,28 @@ int main(int argc, char** argv) {
         }
         shader.set("uNumPoints", np);
 
-        glm::mat4 I(1.0f);
-        drawMesh(shader, floorMesh, floorMat, I);
-        drawMesh(shader, wallMesh, wallMat, I);
-        drawMesh(shader, ceilMesh, ceilMat, I);
-        drawMesh(shader, skirtingMesh, skirtingMat, I);
-        for (const glm::vec2& p : pillarPos) {
-            glm::mat4 m = glm::translate(I, glm::vec3(p.x, 0.0f, p.y));
-            drawMesh(shader, pillarShaft, pillarMat, m);
-            drawMesh(shader, pillarBase, pedestalMat, m);
-            drawMesh(shader, pillarBase, pedestalMat, glm::translate(m, glm::vec3(0, ROOM_H - 0.22f, 0)));
-        }
+        for (const Prop& p : props) drawMesh(shader, *p.mesh, *p.mat, p.model);
 
         const glm::vec3 lodColors[LOD_COUNT] = {{0.2f, 0.75f, 0.3f}, {0.95f, 0.75f, 0.15f}, {0.9f, 0.25f, 0.2f}};
         for (size_t i = 0; i < exhibits.size(); ++i) {
             Exhibit& e = *exhibits[i];
-            drawMesh(shader, pedestalMeshes[i], pedestalMat, glm::translate(I, glm::vec3(e.floorPos.x, 0.0f, e.floorPos.y)));
-
             glm::vec4 tint = g.render.curatorMode ? glm::vec4(lodColors[e.currentLod], 0.55f) : glm::vec4(0.0f);
             // 선택 표시는 걸어 다닐 때만 (감상 중에는 원래 재질을 그대로 보여줌)
             bool glow = (int)i == g.selected && g.camera.mode == Camera::Mode::Walk;
             glm::vec3 highlight = glow ? glm::vec3(0.35f, 0.25f, 0.06f) : glm::vec3(0.0f);
             drawMesh(shader, e.lods[e.currentLod], e.material, e.modelMatrix(), tint, highlight);
 
-            // 천장 조명 기구: 켜져 있으면 발광
+            // 스포트라이트 렌즈: 켜져 있으면 발광
             Material fx = fixtureMat;
-            fx.emissive = spots[i].enabled ? 8.0f : 0.0f;
-            fx.albedo = spots[i].enabled ? spots[i].color : glm::vec3(0.2f);
-            drawMesh(shader, fixtureMesh, fx, glm::translate(I, spots[i].position - glm::vec3(0, 0.02f, 0)));
+            fx.emissive = spots[i].enabled ? 12.0f : 0.0f;
+            fx.albedo = spots[i].enabled ? spots[i].color : glm::vec3(0.1f);
+            drawMesh(shader, lensMesh, fx, alignY(spotPivots[i] + spots[i].direction * 0.2f, spots[i].direction));
         }
         for (const PointLight& p : points) {
             Material fx = fixtureMat;
-            fx.emissive = g.lighting.pointsEnabled ? 4.0f : 0.0f;
-            fx.albedo = g.lighting.pointsEnabled ? p.color : glm::vec3(0.25f);
-            drawMesh(shader, panelMesh, fx, glm::translate(I, glm::vec3(p.position.x, ROOM_H - 0.04f, p.position.z)));
+            fx.emissive = g.lighting.pointsEnabled ? 3.0f : 0.0f;
+            fx.albedo = g.lighting.pointsEnabled ? p.color : glm::vec3(0.2f);
+            drawMesh(shader, panelMesh, fx, glm::translate(glm::mat4(1.0f), glm::vec3(p.position.x, ROOM_H - 0.04f, p.position.z)));
         }
 
         // 큐레이터 모드: 조각상 위에 삼각형 뼈대를 겹쳐 그림
@@ -697,7 +847,7 @@ int main(int argc, char** argv) {
         }
         glPolygonMode(GL_FRONT_AND_BACK, GL_FILL);
 
-        // --- 3) 톤 매핑 패스: HDR → 8비트 화면 버퍼 ---
+        // --- 4) 톤 매핑 패스: HDR → 8비트 화면 버퍼 ---
         hdr.resolve();
         ldr.resize(fbw, fbh);
         ldr.bind();
@@ -718,6 +868,7 @@ int main(int argc, char** argv) {
         ImGui_ImplGlfw_NewFrame();
         ImGui::NewFrame();
         bool uiVisible = g.showUI && (shotPath.empty() || shotUI);
+        if (shotPath.empty() || shotUI) drawLabels(g, exhibits, proj * view);
         if (uiVisible) drawMainPanel(g, exhibits, spots);
         if (uiVisible) drawArtworkPanel(g, exhibits);
         if (uiVisible && g.render.curatorMode) drawCuratorPanel(g, exhibits);

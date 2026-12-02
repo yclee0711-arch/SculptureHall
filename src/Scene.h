@@ -31,15 +31,15 @@ struct Material {
 
 struct SpotLight {
     glm::vec3 position, direction;
-    glm::vec3 color{1.0f, 0.95f, 0.85f};
-    float intensity = 400.0f;
+    glm::vec3 color{1.0f, 0.86f, 0.7f};  // 3000K 정도의 따뜻한 할로겐 빛
+    float intensity = 420.0f;
     float innerDeg = 14.0f, outerDeg = 24.0f;
     bool enabled = true;
 };
 
 struct PointLight {
     glm::vec3 position;
-    glm::vec3 color{1.0f, 0.97f, 0.92f};
+    glm::vec3 color{1.0f, 0.95f, 0.88f};
     float intensity = 40.0f;
 };
 
@@ -90,7 +90,7 @@ struct LightingState {
 
 struct RenderSettings {
     int lightingModel = 0;   // 0 PBR, 1 Blinn-Phong, 2 Toon
-    int viewMode = 0;        // 0 Lit, 1 Normals, 2 Albedo
+    int viewMode = 0;        // 0 Lit, 1 Normals, 2 Albedo, 3 AO only
     bool wireframe = false;
     bool shadows = true;
     int pcfRadius = 2;
@@ -101,6 +101,11 @@ struct RenderSettings {
     int forcedLod = -1;
     float lodDistance1 = 7.0f, lodDistance2 = 13.0f;
     bool curatorMode = false;  // 와이어프레임 + LOD 색 + 폴리곤 통계
+    bool ssao = true;
+    float ssaoRadius = 0.6f;   // m
+    float ssaoPower = 3.0f;
+    float ssaoStrength = 1.0f;
+    bool labels = true;        // 가까이 가면 작품 이름표 표시
 };
 
 struct AppState {
@@ -123,3 +128,4 @@ using ExhibitList = std::vector<std::unique_ptr<Exhibit>>;
 void drawMainPanel(AppState& app, ExhibitList& exhibits, std::vector<SpotLight>& spots);
 void drawArtworkPanel(AppState& app, ExhibitList& exhibits);
 void drawCuratorPanel(AppState& app, ExhibitList& exhibits);
+void drawLabels(AppState& app, ExhibitList& exhibits, const glm::mat4& viewProj);

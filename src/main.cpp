@@ -584,6 +584,19 @@ int main(int argc, char** argv) {
     props.push_back({&floorMesh, &floorMat, I, false});
     props.push_back({&wallMesh, &wallMat, I, false});
     props.push_back({&accentMesh, &accentMat, I, false});
+    // 전시 타이틀 패널: 입구에서 정면으로 보이는 포인트 벽 위쪽
+    Mesh titleMesh(Primitives::box({4.8f, 1.0f, 0.05f}));
+    Texture titleTex;
+    Material titleMat{{0.2f, 0.18f, 0.18f}, 0.0f, 0.8f};
+    {
+        std::vector<uint8_t> px = ProceduralTex::titlePanel("THE SCULPTURE HALL", "SIX MASTERPIECES IN GOLD, BRONZE, MARBLE AND PLASTER", 2400, 500);
+        if (!px.empty()) {
+            titleTex.create(2400, 500, px);
+            titleMat = Material{{1.0f, 1.0f, 1.0f}, 0.3f, 0.45f, &titleTex, {1.0f / 4.8f, 1.0f / 1.0f}};
+            titleMat.emissive = 0.35f;   // 뒤에서 은은하게 비추는 사인처럼 밤에도 읽히게
+        }
+    }
+    props.push_back({&titleMesh, &titleMat, at(0.0f, 3.75f, -hz + 0.03f), false});
     props.push_back({&ceilMesh, &ceilMat, I, false});
     props.push_back({&skirtingMesh, &skirtingMat, I, false});
     props.push_back({&corridorWallMesh, &corridorMat, I, false});
@@ -596,15 +609,26 @@ int main(int argc, char** argv) {
         props.push_back({&pillarBase, &pedestalMat, at(p.x, 0, p.y), true});
         props.push_back({&pillarBase, &pedestalMat, at(p.x, ROOM_H - 0.22f, p.y), true});
     }
+    // 명판 글자: 작품명(e.name)으로 텍스처를 코드에서 만들어 명판 앞면에 입힘 (글꼴이 없으면 빈 청동판)
+    std::vector<std::unique_ptr<Texture>> plaqueTex;
+    std::vector<Material> plaqueTextMat(exhibits.size(), plaqueMat);
+    for (size_t i = 0; i < exhibits.size(); ++i) {
+        std::vector<uint8_t> px = ProceduralTex::plaqueText(exhibits[i]->name, 1024, 600);
+        if (px.empty()) continue;
+        plaqueTex.push_back(std::make_unique<Texture>());
+        plaqueTex.back()->create(1024, 600, px);
+        // 명판 크기 0.34 m x 0.2 m -> 앞면 UV(미터 단위)를 0~1로 맞춤
+        plaqueTextMat[i] = Material{{1.0f, 1.0f, 1.0f}, 0.5f, 0.4f, plaqueTex.back().get(), {1.0f / 0.34f, 1.0f / 0.2f}};
+    }
     for (size_t i = 0; i < exhibits.size(); ++i) {
         const Exhibit& e = *exhibits[i];
         glm::vec3 ps = e.pedestalSize;
         props.push_back({&plinthBody[i], &pedestalMat, at(e.floorPos.x, 0.06f, e.floorPos.y), true});
         props.push_back({&plinthReveal[i], &revealMat, at(e.floorPos.x, 0.0f, e.floorPos.y), false});
-        // 명판: 관람객이 다가오는 쪽 면
-        float side = (i == 0 || e.floorPos.y < 0.0f) ? 1.0f : -1.0f;
+        // 명판: 입구 쪽(+z) 면. 입구에서 들어오면서 모든 작품의 명판이 보이도록
+        float side = 1.0f;
         glm::mat4 plaque = at(e.floorPos.x, ps.y - 0.34f, e.floorPos.y + side * (ps.z * 0.5f + 0.006f));
-        props.push_back({&plaqueMesh, &plaqueMat, plaque, false});
+        props.push_back({&plaqueMesh, &plaqueTextMat[i], plaque, false});
     }
     for (const glm::vec2& b : benchPos) {
         props.push_back({&benchSeat, &benchWood, at(b.x, 0.4f, b.y), true});

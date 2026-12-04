@@ -10,6 +10,7 @@
 | Dear ImGui | 1.91.5 | UI | MIT | 과제 지정 |
 | stb_image | 2.30 | 텍스처 이미지 로드 | public domain / MIT | **사전 승인 필요** |
 | stb_image_write | 1.16 | 스크린샷 저장 | public domain / MIT | **사전 승인 필요** |
+| stb_truetype | Dear ImGui 1.91.5에 포함된 `imstb_truetype.h` | 명판·전시 타이틀 글자를 텍스처로 그림 | public domain / MIT | Dear ImGui에 포함 (별도 파일 추가 없음) |
 
 ## 3D 모델
 
@@ -32,7 +33,9 @@
 
 ### 전시홀 (절차적 생성)
 
-바닥(오크 마루), 벽과 천장(회벽) 텍스처는 `src/Texture.cpp`에서 절차적으로 생성하며 외부 asset을 사용하지 않음. 벤치, 차단봉, 조명 기구, 명판 등 소품도 모두 코드로 만든 기본 도형임.
+바닥(오크 마루), 벽과 천장(회벽) 텍스처는 `src/Texture.cpp`에서 절차적으로 생성하며 외부 asset을 사용하지 않음. 벤치, 차단봉, 조명 기구, 명판, 전시 타이틀 패널 등 소품도 모두 코드로 만든 기본 도형임.
+
+명판의 작품명과 입구 전시 타이틀("THE SCULPTURE HALL")도 이미지 파일 없이 `src/Texture.cpp`의 `plaqueText`, `titlePanel`이 실행할 때 텍스처로 그림. 글꼴은 저장소에 넣지 않고 PC에 설치된 시스템 글꼴을 읽음 (Windows: Georgia Bold, 없으면 Georgia → Times New Roman Bold → Times New Roman 순서. 모두 없으면 글자 없는 빈 판으로 표시).
 
 ### 조각상 재질 (외부 이미지)
 
@@ -62,4 +65,5 @@
 - 중간 발표 프로토타입의 코드 골격(CMake 설정, 카메라, 셰이더, 메시, OBJ 로더, 절차적 텍스처, 조명 셰이더, ImGui 패널)을 Claude(Anthropic)의 도움으로 작성함.
 - 기말 발표 버전의 다음 기능도 Claude(Anthropic)의 도움으로 작성함: PBR 셰이더와 HDR/톤 매핑, Shadow mapping(PCF), triplanar 텍스처와 normal 맵, QEM 간략화와 LOD, normal transfer, BVH와 picking, 감상(orbit) 카메라, 작품 조작, 기둥과 점광원, ImGui 작품 정보·큐레이터 패널.
 - 전시장 디자인 개선(오크 마루, 포인트 벽, 입구와 복도, 플린스 받침대와 명판, 벤치, 차단봉, 조명 레일과 스포트 기구, 천창 패널, 작품 이름표)과 SSAO도 Claude(Anthropic)의 도움으로 작성함.
+- 작품 정보 패널을 항목별로 나열하도록 정리하고 작품 설명을 보강한 것, 명판에 작품명 넣기, 입구 전시 타이틀 패널도 Claude(Anthropic)의 도움으로 작성함.
 - 출처 정리(이 문서)도 Claude의 도움을 받아 작성함. 모델과 텍스처의 출처 정보는 팀원(박기상)이 정리했고, Sketchfab 원본 페이지의 라이선스와 삼각형 수는 Claude가 브라우저로 다시 확인함.

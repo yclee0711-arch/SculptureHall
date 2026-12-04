@@ -161,8 +161,10 @@
 |---|---|---|
 | 오크 마루 | 판재 폭 18cm, 줄마다 이음매를 엇갈리고 판재마다 색을 조금씩 다르게. 나뭇결은 판재 방향으로 길게 늘린 노이즈로 sin 무늬를 비틀어 만듦 | `ProceduralTex::woodPlanks` |
 | 포인트 벽 | 중앙 뒤쪽 벽만 짙은 버건디. 흰 대리석 다비드와 금색 부처상이 돋보임 | `accentMesh` |
+| 전시 타이틀 패널 | 포인트 벽 위쪽(높이 3.75m)에 4.8m × 1.0m 차콜색 패널. 금색 세리프 "THE SCULPTURE HALL"과 금색 선, 부제 "SIX MASTERPIECES IN GOLD, BRONZE, MARBLE AND PLASTER". 입구에 들어서면 정면에 가장 먼저 보임. 글자는 시스템 글꼴을 stb_truetype으로 래스터화해 텍스처로 만들고, 재질의 emissive를 0.35로 줘서 밤 모드에서도 읽힘 | `ProceduralTex::titlePanel`, `titleMesh` |
 | 입구 | 앞쪽 벽에 문 구멍, 문틀, 조명이 없는 복도 | `main.cpp` 전시홀 부분 |
-| 받침대(플린스) | 본체가 6cm 떠 있고 아래는 안으로 들어간 어두운 줄눈. 관람객 쪽 면에 청동 명판 | `plinthBody`, `plinthReveal`, `plaqueMesh` |
+| 받침대(플린스) | 본체가 6cm 떠 있고 아래는 안으로 들어간 어두운 줄눈. 입구 쪽 면에 청동 명판 | `plinthBody`, `plinthReveal`, `plaqueMesh` |
+| 명판 글자 | 작품명(괄호 부분은 빼고 대문자)을 청동 바탕에 금색 테두리와 금색 글자로 그린 텍스처. 한 줄에 너무 작아지는 긴 이름은 가운데 공백에서 두 줄로 나눔. 6개 명판 모두 입구 쪽(+z) 면에 붙어 들어오면서 모든 작품명이 보임 | `ProceduralTex::plaqueText`, `plaqueTextMat` |
 | 조명 기구 | 천장 레일 2줄에 원통형 스포트 기구. 기구는 빛 방향으로 겨눠져 있고 렌즈가 발광함. 빛 색은 3000K 정도의 따뜻한 색 | `alignY`, `railMesh`, `canMesh`, `lensMesh` |
 | 천창 패널 | 천장 점광원 위치에 발광 패널 | `panelMesh` |
 | 소품 | 관람용 벤치 2개, 중앙 작품 둘레의 황동 차단봉 4개와 처진 벨벳 로프(포물선 경로를 따라 만든 관) | `Primitives::tube`, `benchSeat` |
@@ -172,6 +174,22 @@
 | 입구 | 조명 레일과 천창 | 이름표 |
 |---|---|---|
 | ![](final_entrance.jpg) | ![](final_ceiling.jpg) | ![](final_labels.jpg) |
+
+| 전시 타이틀 패널 | 포인트 벽과 다비드 두상 | 작품명 명판 |
+|---|---|---|
+| ![](final_title.jpg) | ![](final_david.jpg) | ![](final_plaque.jpg) |
+
+### 글자 텍스처 (명판, 전시 타이틀)
+
+글자 이미지 파일을 쓰지 않고 실행할 때 텍스처를 직접 만듦.
+
+1. 시스템 글꼴(.ttf)을 메모리로 읽음. 없으면 빈 벡터를 돌려주고 글자 없는 판으로 그림
+2. stb_truetype(`imstb_truetype.h`, Dear ImGui에 포함)으로 글자마다 alpha 비트맵을 만들고, 배경 위에 글자 색으로 alpha blend
+3. 줄 너비를 재서 가운데 정렬. 패널보다 넓으면 글자 크기를 줄여 맞춤 (타이틀은 글자 간격을 넓혀 간판처럼)
+4. `Texture::create`는 아래 행부터 올리므로 `(h - 1 - y)` 행에 써서 위아래가 뒤집히지 않게 함
+5. 박스 앞면 UV가 미터 단위라 `uvScale = (1/폭, 1/높이)`로 텍스처 한 장이 앞면에 딱 맞게 함
+
+타이틀 패널의 발광은 `scene.frag`에서 모든 조명을 더한 뒤 `color += albedo * uEmissive`로 표면 색을 한 번 더 더하는 방식. 주변을 밝히는 광원은 아니고, 조명이 꺼져도 그 표면만 보이게 함 (스포트 렌즈 12.0, 천창 패널 3.0과 같은 방식).
 
 ---
 
@@ -185,7 +203,7 @@
 | 조명 | 방향광, 점광원 4개(낮), 스포트라이트 6개(부드러운 원뿔), 거리 제곱 감쇠, 감마 보정 | `scene.frag` |
 | 카메라 | 걷기: 수평 이동 + AABB 충돌(받침대·기둥·벤치·차단봉은 가장 짧은 축으로 밀어냄, 벽은 clamp). 감상: 작품 중심을 도는 orbit, 거리를 부드럽게 보간 | `Camera.cpp` |
 | 오브젝트 조작 | 클릭 picking, Q/E 회전, Z/X 크기, R 초기화, 자동 회전 | `main.cpp`의 `keyCallback` |
-| UI | 메인 패널(조명·렌더링·LOD·작품 목록), 작품 정보 패널(작가·연도·소장처·재질), 큐레이터 패널 | `UI.cpp` |
+| UI | 메인 패널(조명·렌더링·LOD·작품 목록), 작품 정보 패널(Artist·Date·Location·Material·Description·Scan source를 항목별로 나열), 큐레이터 패널 | `UI.cpp`의 `drawArtworkPanel` |
 | 추가 인터랙션 | 조명 모델 3종, 보기 모드(normal, albedo, SSAO), 와이어프레임, 낮/밤 | `scene.frag`, `UI.cpp` |
 
 ### Triplanar 텍스처와 normal 맵
@@ -196,7 +214,7 @@ UI의 Normal maps 체크로 켜고 끌 수 있음 (가까이서 보면 표면의
 
 ### 감상 모드 시나리오
 
-1. 걸어 다니다가 조각상을 클릭 → 테두리가 빛나고 오른쪽에 작품 정보 패널
+1. 걸어 다니다가 조각상을 클릭 → 테두리가 빛나고 오른쪽에 작품 정보 패널(작가, 제작 연도, 소장처, 재질, 설명, 스캔 출처)
 2. 더블클릭 또는 F → 카메라가 작품 앞으로 다가가며 감상 모드 (이 작품은 항상 LOD 0)
 3. 오른쪽 드래그로 돌려 보고, 휠로 다가가기, Q/E/Z/X로 작품 돌리기·크기 조절
 4. 패널의 Material에서 metallic·roughness를 바꿔 "같은 조각이 금이면? 석고면?" 비교

@@ -9,6 +9,9 @@ set(CMAKE_POLICY_VERSION_MINIMUM 3.5)
 # (모든 타깃에 같은 값을 써야 링크 오류가 나지 않으므로 타깃을 만들기 전에 설정)
 if(MSVC)
     add_compile_definitions($<$<CONFIG:Debug>:_ITERATOR_DEBUG_LEVEL=0>)
+    # C++ 런타임을 exe에 포함해서, VC++ 재배포 패키지가 없는 PC에서도 exe만으로 실행되게 함
+    set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")
+    set(USE_MSVC_RUNTIME_LIBRARY_DLL OFF CACHE BOOL "" FORCE)
 endif()
 
 include(FetchContent)
@@ -64,7 +67,8 @@ add_executable(SculptureHall
     src/Lod.cpp
     src/RenderTargets.cpp
     src/Ssao.cpp
-    src/UI.cpp)
+    src/UI.cpp
+    src/Assets.cpp)
 target_include_directories(SculptureHall PRIVATE src external/stb)
 target_link_libraries(SculptureHall PRIVATE glad glfw glm::glm imgui)
 target_compile_definitions(SculptureHall PRIVATE ASSET_DIR="${CMAKE_SOURCE_DIR}/assets/")

@@ -1,4 +1,5 @@
 #include "Ssao.h"
+#include "Assets.h"
 #include <algorithm>
 #include <cmath>
 #include <iostream>
@@ -37,9 +38,9 @@ Ssao::~Ssao() {
 }
 
 bool Ssao::init() {
-    bool ok = geomShader_.load(ASSET_DIR "shaders/gbuffer.vert", ASSET_DIR "shaders/gbuffer.frag") &&
-              ssaoShader_.load(ASSET_DIR "shaders/post.vert", ASSET_DIR "shaders/ssao.frag") &&
-              blurShader_.load(ASSET_DIR "shaders/post.vert", ASSET_DIR "shaders/blur.frag");
+    bool ok = geomShader_.load(assetPath("shaders/gbuffer.vert"), assetPath("shaders/gbuffer.frag")) &&
+              ssaoShader_.load(assetPath("shaders/post.vert"), assetPath("shaders/ssao.frag")) &&
+              blurShader_.load(assetPath("shaders/post.vert"), assetPath("shaders/blur.frag"));
     glGenVertexArrays(1, &emptyVao_);
 
     // 반구 안의 샘플 점: 중심 근처에 더 많이 모이도록 (가까운 차폐가 더 중요)

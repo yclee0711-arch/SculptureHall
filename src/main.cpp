@@ -19,6 +19,7 @@
 #include <string>
 #include <vector>
 
+#include "Assets.h"
 #include "Decimate.h"
 #include "ObjLoader.h"
 #include "RenderTargets.h"
@@ -341,22 +342,22 @@ int main(int argc, char** argv) {
 
     {  // GL 리소스(메시, 텍스처)가 컨텍스트가 살아 있을 때 해제되도록 스코프로 감쌈
     Shader shader, depthShader, postShader;
-    if (!shader.load(ASSET_DIR "shaders/scene.vert", ASSET_DIR "shaders/scene.frag")) return 1;
-    if (!depthShader.load(ASSET_DIR "shaders/depth.vert", ASSET_DIR "shaders/depth.frag")) return 1;
-    if (!postShader.load(ASSET_DIR "shaders/post.vert", ASSET_DIR "shaders/post.frag")) return 1;
+    if (!shader.load(assetPath("shaders/scene.vert"), assetPath("shaders/scene.frag"))) return 1;
+    if (!depthShader.load(assetPath("shaders/depth.vert"), assetPath("shaders/depth.frag"))) return 1;
+    if (!postShader.load(assetPath("shaders/post.vert"), assetPath("shaders/post.frag"))) return 1;
 
     // --- 텍스처: assets/textures에 파일이 있으면 사용, 없으면 절차적 텍스처 ---
     Texture floorTex, wallTex, ceilTex;
-    if (!floorTex.loadFile(ASSET_DIR "textures/floor.png")) floorTex.create(2048, 2048, ProceduralTex::woodPlanks(2048, 12));
-    if (!wallTex.loadFile(ASSET_DIR "textures/wall.png")) wallTex.create(512, 512, ProceduralTex::plaster(512));
-    if (!ceilTex.loadFile(ASSET_DIR "textures/ceiling.png")) ceilTex.create(512, 512, ProceduralTex::plaster(512));
+    if (!floorTex.loadFile(assetPath("textures/floor.png"))) floorTex.create(2048, 2048, ProceduralTex::woodPlanks(2048, 12));
+    if (!wallTex.loadFile(assetPath("textures/wall.png"))) wallTex.create(512, 512, ProceduralTex::plaster(512));
+    if (!ceilTex.loadFile(assetPath("textures/ceiling.png"))) ceilTex.create(512, 512, ProceduralTex::plaster(512));
 
     // 조각상 재질 텍스처 (색은 sRGB, normal 맵은 방향 데이터라 선형으로)
     Texture goldC, goldN, marbleC, marbleN, bronzeC, bronzeN, plasterC, plasterN;
     struct TexPair { Texture* color; Texture* normal; const char* name; };
     for (TexPair p : {TexPair{&goldC, &goldN, "gold"}, TexPair{&marbleC, &marbleN, "marble"},
                       TexPair{&bronzeC, &bronzeN, "bronze"}, TexPair{&plasterC, &plasterN, "plaster"}}) {
-        std::string base = std::string(ASSET_DIR) + "textures/" + p.name;
+        std::string base = assetPath("textures/") + p.name;
         bool ok = p.color->loadFile(base + "_color.jpg", true) & p.normal->loadFile(base + "_normal.jpg", false);
         if (!ok) std::cerr << "[Texture] missing " << base << "_color/_normal.jpg\n";
     }
@@ -495,14 +496,15 @@ int main(int argc, char** argv) {
     gExhibits = &exhibits;
 
     // 조각상 로드 → 정규화 → 정점 용접 → BVH → QEM으로 LOD 생성 (결과는 assets/cache에 저장해 다음 실행부터 재사용)
-    std::filesystem::create_directories(ASSET_DIR "cache");
+    std::error_code cacheErr;  // 읽기 전용 폴더에서 실행해도 멈추지 않도록 (캐시 없이 매번 QEM)
+    std::filesystem::create_directories(assetPath("cache"), cacheErr);
     Mesh plinthBody[6], plinthReveal[6];
     std::vector<AABB2D> obstacles;
     std::vector<SpotLight> spots;
     std::vector<glm::vec3> spotPivots;  // 조명 기구가 레일에 매달린 지점
     for (size_t i = 0; i < exhibits.size(); ++i) {
         Exhibit& e = *exhibits[i];
-        std::string path = ASSET_DIR "models/" + e.objFile;
+        std::string path = assetPath("models/") + e.objFile;
         MeshData data;
         if (loadObj(path, data)) {
             e.loaded = true;
@@ -510,7 +512,7 @@ int main(int argc, char** argv) {
             data = weldVertices(data);
             e.bvh.build(data);
             uint64_t stamp = (uint64_t)std::filesystem::file_size(path) * 31 + (uint64_t)(e.height * 1000.0f);
-            std::string cache = ASSET_DIR "cache/" + e.objFile + ".lod";
+            std::string cache = assetPath("cache/") + e.objFile + ".lod";
             LodLevels lods = buildLods(std::move(data), e.bvh, cache, stamp);
             for (int l = 0; l < LOD_COUNT; ++l) {
                 e.lods[l].upload(lods.level[l]);

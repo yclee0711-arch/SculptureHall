@@ -6,3 +6,4 @@ screenshot_*.png
 imgui.ini
 docs/중간발표_대본.md
 assets/cache/
+dist/
